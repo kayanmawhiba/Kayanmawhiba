@@ -8,6 +8,7 @@
  * - الصلاحيات RBAC بنطاقات (platform / club / specialization / group / event) عبر user_roles.
  */
 import {
+  customType,
   pgTable, uuid, text, varchar, integer, boolean, timestamp, date, jsonb, primaryKey,
   uniqueIndex, index, real, pgEnum,
 } from "drizzle-orm/pg-core";
@@ -680,4 +681,18 @@ export const dataRequests = pgTable("data_requests", {
   handledBy: uuid("handled_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: createdAt(),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});
+
+// ───────────────────────────── المرفقات ─────────────
+// تُخزَّن المرفقات داخل قاعدة البيانات لتعمل المنصة على الاستضافات بلا قرص دائم (Serverless)،
+// وتُقدَّم فقط للمستخدمين المسجلين عبر /files/<id>.<ext>
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+export const storedFiles = pgTable("stored_files", {
+  id: id(),
+  ext: varchar("ext", { length: 10 }).notNull(),
+  mime: varchar("mime", { length: 120 }).notNull(),
+  name: varchar("name", { length: 200 }),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: createdAt(),
 });

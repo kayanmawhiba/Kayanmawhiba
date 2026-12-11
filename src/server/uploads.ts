@@ -1,6 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { db, schema } from "./db";
 import { AppError } from "./services/applications";
 import { getSettings } from "./services/settings";
 
@@ -14,6 +13,7 @@ const ALLOWED: Record<string, string> = {
 // التحقق من البصمة الفعلية للملف وليس الامتداد فقط
 const MAGIC: Record<string, number[]> = { jpg: [0xff, 0xd8, 0xff], png: [0x89, 0x50, 0x4e, 0x47], gif: [0x47, 0x49, 0x46], pdf: [0x25, 0x50, 0x44, 0x46], docx: [0x50, 0x4b], pptx: [0x50, 0x4b], xlsx: [0x50, 0x4b] };
 
+/** مجلد الملفات القديمة المحفوظة على القرص (للتوافق مع النسخ المحلية السابقة) */
 export const uploadRoot = () => path.resolve(process.env.UPLOAD_DIR ?? "./uploads");
 
 export async function saveUpload(file: File | null, opts: { imagesOnly?: boolean } = {}) {
@@ -27,10 +27,6 @@ export async function saveUpload(file: File | null, opts: { imagesOnly?: boolean
   const magic = MAGIC[ext];
   if (magic && !magic.every((b, i) => buf[i] === b)) throw new AppError("محتوى الملف لا يطابق نوعه");
   if (ext === "webp" && buf.subarray(8, 12).toString() !== "WEBP") throw new AppError("محتوى الملف لا يطابق نوعه");
-  const now = new Date();
-  const rel = path.join(String(now.getFullYear()), String(now.getMonth() + 1).padStart(2, "0"), `${randomUUID()}.${ext}`);
-  const abs = path.join(uploadRoot(), rel);
-  await mkdir(path.dirname(abs), { recursive: true });
-  await writeFile(abs, buf);
-  return { url: `/files/${rel.split(path.sep).join("/")}`, name: file.name.slice(0, 120), type: file.type };
+  const [row] = await db.insert(schema.storedFiles).values({ ext, mime: file.type, name: file.name.slice(0, 200), size: buf.length, data: buf }).returning({ id: schema.storedFiles.id });
+  return { url: `/files/${row.id}.${ext}`, name: file.name.slice(0, 120), type: file.type };
 }

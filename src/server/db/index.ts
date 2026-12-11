@@ -6,7 +6,14 @@ const globalForDb = globalThis as unknown as { __kayanPool?: Pool };
 
 const pool =
   globalForDb.__kayanPool ??
-  new Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+  new Pool({
+    connectionString: process.env.DATABASE_URL,
+    // على الاستضافة السحابية (Serverless) يكفي عدد صغير من الاتصالات لكل نسخة، مع مُجمِّع اتصالات القاعدة
+    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    idleTimeoutMillis: 10_000,
+    // قواعد البيانات المُدارة (Supabase) تتطلب اتصالاً مشفراً
+    ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+  });
 if (process.env.NODE_ENV !== "production") globalForDb.__kayanPool = pool;
 
 export const db = drizzle(pool, { schema });
