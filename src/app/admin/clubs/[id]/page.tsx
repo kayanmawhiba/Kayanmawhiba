@@ -28,7 +28,7 @@ export default async function ClubAdmin({ params, searchParams }: { params: Prom
   const cnt = (s: string) => counts.find((c) => c.s === s)?.c ?? 0;
   return (
     <div>
-      <PageHeader back={{ href: "/admin/clubs", label: "الأندية" }} title={club.name} subtitle={club.description?.slice(0, 140)} actions={<Link href={`/app/clubs/${id}`} className="btn-outline">صفحة النادي</Link>} />
+      <PageHeader back={{ href: "/admin/clubs", label: "الأندية" }} title={club.name} subtitle={club.description?.slice(0, 140)} actions={<div className="flex gap-2"><Link href={`/club/${id}`} className="btn-primary">مساحة مدير النادي</Link><Link href={`/app/clubs/${id}`} className="btn-outline">صفحة النادي</Link></div>} />
       <Tabs active={tab} tabs={[{ key: "members", label: "الأعضاء", href: "?tab=members", count: counts.reduce((s, c) => s + c.c, 0) }, { key: "specs", label: "المجالات", href: "?tab=specs", count: specs.length }, { key: "staff", label: "الفريق الإداري", href: "?tab=staff", count: staff.length }, ...(canEdit ? [{ key: "settings", label: "الإعدادات", href: "?tab=settings" }] : [])]} />
       {tab === "members" && (
         <div className="grid gap-6 lg:grid-cols-4">

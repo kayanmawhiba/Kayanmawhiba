@@ -18,7 +18,7 @@ export default async function PublicLayout({ children }: { children: React.React
           </nav>
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {user ? <Link href="/app" className="btn-primary">لوحتي</Link> : <>
+            {user ? <Link href="/start" className="btn-primary">لوحتي</Link> : <>
               <Link href="/login" className="btn-ghost hidden sm:inline-flex">تسجيل الدخول</Link>
               {s.registration_open && <Link href="/join" className="btn-accent">انضم الآن</Link>}
             </>}

@@ -7,6 +7,8 @@ import { getSettings } from "@/server/services/settings";
 import { db, schema } from "@/server/db";
 import { audit } from "@/server/audit";
 import { run, str, req, list, bool, type ActionState } from "@/server/action";
+import { getAccess } from "@/server/rbac";
+import { homeFor } from "@/server/services/club-workspace";
 
 export async function loginAction(_: ActionState, fd: FormData): Promise<ActionState> {
   const email = str(fd, "email"), password = str(fd, "password");
@@ -15,7 +17,8 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
   if (!r.ok) return { error: r.error };
   await audit(r.userId, "auth.login", "user", r.userId);
   const next = str(fd, "next");
-  redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : "/app");
+  // بلا وجهة محددة: كل مستخدم إلى مساحته الأساسية (الإدارة / ناديه / واجهة العضو)
+  redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : await homeFor(await getAccess(r.userId)));
 }
 
 export async function logoutAction() {

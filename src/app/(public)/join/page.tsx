@@ -10,7 +10,7 @@ export const metadata = { title: "طلب الانضمام" };
 export const dynamic = "force-dynamic";
 
 export default async function JoinPage() {
-  if (await getCurrentUser()) redirect("/app");
+  if (await getCurrentUser()) redirect("/start");
   const s = await getSettings();
   if (!s.registration_open) return <div className="mx-auto max-w-xl px-4 py-16"><Empty title="التسجيل مغلق حالياً" hint="تابعنا لمعرفة موعد فتح التسجيل القادم." icon="Lock" /></div>;
   const [fields, interests, clubs] = await Promise.all([

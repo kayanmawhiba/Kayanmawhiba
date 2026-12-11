@@ -1,5 +1,6 @@
 import { requireStaff } from "@/server/rbac";
 import { unreadCount } from "@/server/services/notifications";
+import { spacesFor } from "@/server/services/club-workspace";
 import { Shell, type NavItem } from "@/components/shell";
 import type { Permission } from "@/server/permissions";
 
@@ -26,7 +27,7 @@ const NAV: (NavItem & { perm: Permission })[] = [
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { user, access } = await requireStaff();
-  const unread = await unreadCount(user.id);
+  const [unread, spaces] = await Promise.all([unreadCount(user.id), spacesFor(access, "admin")]);
   const items = NAV.filter((n) => access.any(n.perm));
-  return <Shell items={items} user={user} unread={unread} title="لوحة الإدارة" switchTo={{ href: "/app", label: "واجهة العضو" }}>{children}</Shell>;
+  return <Shell items={items} user={user} unread={unread} spaces={spaces} title="لوحة الإدارة" switchTo={{ href: "/app", label: "واجهة العضو" }}>{children}</Shell>;
 }

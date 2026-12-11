@@ -226,8 +226,11 @@ async function scopeGuard(perm: Permission, scopeType: ScopeType, scopeId: strin
 
 export async function saveLibraryItem(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
-    const scopeType = (str(fd, "scopeType") ?? "platform") as ScopeType;
-    const scopeId = scopeType === "platform" ? null : req(fd, "scopeId", "النطاق");
+    // يقبل النطاق إما حقلين (scopeType/scopeId) أو حقلاً مركباً scope="type:id"
+    const combo = str(fd, "scope")?.split(":");
+    const scopeType = ((combo?.[0] ?? str(fd, "scopeType")) ?? "platform") as ScopeType;
+    if (!["platform", "club", "specialization", "group"].includes(scopeType)) throw new AppError("نطاق غير صالح");
+    const scopeId = scopeType === "platform" ? null : (combo?.[1] || req(fd, "scopeId", "النطاق"));
     const { user } = await scopeGuard("content.manage", scopeType, scopeId);
     const { saveUpload } = await import("@/server/uploads");
     const file = await saveUpload(fd.get("file") as File | null);
@@ -256,8 +259,11 @@ export async function deleteLibraryItem(_: ActionState, fd: FormData): Promise<A
 
 export async function sendAnnouncement(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
-    const scopeType = (str(fd, "scopeType") ?? "platform") as ScopeType;
-    const scopeId = scopeType === "platform" ? null : req(fd, "scopeId", "النطاق");
+    // يقبل النطاق إما حقلين (scopeType/scopeId) أو حقلاً مركباً scope="type:id"
+    const combo = str(fd, "scope")?.split(":");
+    const scopeType = ((combo?.[0] ?? str(fd, "scopeType")) ?? "platform") as ScopeType;
+    if (!["platform", "club", "specialization", "group"].includes(scopeType)) throw new AppError("نطاق غير صالح");
+    const scopeId = scopeType === "platform" ? null : (combo?.[1] || req(fd, "scopeId", "النطاق"));
     const { user } = await scopeGuard("announcements.manage", scopeType, scopeId);
     const title = req(fd, "title", "العنوان"), content = req(fd, "content", "النص");
     if (bool(fd, "post")) await db.insert(schema.posts).values({ authorId: user.id, scopeType, scopeId, kind: "announcement", title, content, pinned: bool(fd, "pinned") });

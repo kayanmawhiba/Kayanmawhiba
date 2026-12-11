@@ -28,17 +28,45 @@ function NavList({ items }: { items: NavItem[] }) {
   );
 }
 
-export function Shell({ items, user, unread, switchTo, children, title }: {
+export type Space = { href: string; label: string; icon: keyof typeof icons; color?: string | null; current?: boolean };
+
+/** مبدّل مساحات العمل (الإدارة / أنديتي / واجهة العضو) */
+function SpaceList({ spaces }: { spaces: Space[] }) {
+  return (
+    <div>
+      <div className="mb-1.5 px-1 text-[11px] font-semibold text-muted/80">مساحاتي</div>
+      <ul className="space-y-1">
+        {spaces.map((s) => {
+          const I = icons[s.icon];
+          return (
+            <li key={s.href}>
+              <Link href={s.href} aria-current={s.current ? "page" : undefined}
+                className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm transition ${s.current ? "bg-surface-2 font-semibold" : "text-muted hover:bg-surface-2 hover:text-ink"}`}>
+                <span className="grid size-6 shrink-0 place-items-center rounded-md text-white" style={{ background: s.color ?? "#12305A" }}><I className="size-3.5" /></span>
+                <span className="truncate">{s.label}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function Shell({ items, user, unread, switchTo, children, title, spaces, header }: {
   items: NavItem[]; user: { fullName: string; avatarUrl: string | null; email: string }; unread: number;
   switchTo?: { href: string; label: string; admin?: boolean }; children: ReactNode; title?: string;
+  spaces?: Space[]; header?: ReactNode;
 }) {
+  const showSpaces = spaces && spaces.length > 1;
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-l border-line bg-surface lg:flex">
         <div className="flex h-16 items-center px-5"><Logo /></div>
-        {title && <div className="mx-4 mb-2 rounded-lg bg-navy-900 px-3 py-1.5 text-center text-xs font-semibold text-white dark:bg-brand-600">{title}</div>}
+        {header ?? (title && <div className="mx-4 mb-2 rounded-lg bg-navy-900 px-3 py-1.5 text-center text-xs font-semibold text-white dark:bg-brand-600">{title}</div>)}
         <div className="flex-1 overflow-y-auto px-3 py-2"><NavList items={items} /></div>
-        {switchTo && (
+        {showSpaces && <div className="border-t border-line p-3"><SpaceList spaces={spaces} /></div>}
+        {!showSpaces && switchTo && (
           <div className="border-t border-line p-3">
             <Link href={switchTo.href} className="btn-outline w-full">{switchTo.admin ? <Shield className="size-4" /> : <LayoutGrid className="size-4" />}{switchTo.label}</Link>
           </div>
@@ -49,9 +77,10 @@ export function Shell({ items, user, unread, switchTo, children, title }: {
           <div className="flex items-center gap-2">
             <MobileDrawer>
               <div className="mb-4"><Logo /></div>
-              {title && <div className="mb-3 rounded-lg bg-navy-900 px-3 py-1.5 text-center text-xs font-semibold text-white">{title}</div>}
+              {header ?? (title && <div className="mb-3 rounded-lg bg-navy-900 px-3 py-1.5 text-center text-xs font-semibold text-white">{title}</div>)}
               <NavList items={items} />
-              {switchTo && <Link href={switchTo.href} className="btn-outline mt-4 w-full">{switchTo.label}</Link>}
+              {showSpaces && <div className="mt-4 border-t border-line pt-4"><SpaceList spaces={spaces} /></div>}
+              {!showSpaces && switchTo && <Link href={switchTo.href} className="btn-outline mt-4 w-full">{switchTo.label}</Link>}
             </MobileDrawer>
             <div className="lg:hidden"><Logo compact /></div>
           </div>

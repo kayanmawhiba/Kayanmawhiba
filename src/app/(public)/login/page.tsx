@@ -7,7 +7,7 @@ import { loginAction } from "@/app/actions/auth";
 export const metadata = { title: "تسجيل الدخول" };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  if (await getCurrentUser()) redirect("/app");
+  if (await getCurrentUser()) redirect("/start");
   const { next } = await searchParams;
   return (
     <div className="mx-auto grid max-w-md px-4 py-16">

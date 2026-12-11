@@ -31,7 +31,7 @@ async function newSession() {
   page.on("dialog", (d) => d.accept());
   return page;
 }
-async function login(page, email, password, expect = /\/(app|admin)/) {
+async function login(page, email, password, expect = /\/(app|admin|club)/) {
   await page.goto(BASE + "/login");
   await page.fill('input[name="email"]', email);
   await page.fill('input[name="password"]', password);
@@ -303,6 +303,12 @@ await step("الصلاحيات", async () => {
   await submit(g);
   const mgr = await newSession();
   await login(mgr, mgrEmail, mgrPw);
+  check("[12] مدير النادي يصل مباشرة إلى مساحة ناديه بعد الدخول", mgr.url().includes(`/club/${clubId}`), mgr.url().replace(BASE, ""));
+  check("[12] مساحة النادي تعرض ملخص النادي وما ينتظر القرار", (await mgr.locator("main").innerText()).includes("بحاجة لقرارك"));
+  await mgr.goto(BASE + `/club/${clubId}/members?status=all`);
+  check("[12] أعضاء النادي في مساحة المدير", (await mgr.locator("main").innerText()).includes("سارة"));
+  await mgr.goto(BASE + `/club/${kayan.id}`);
+  check("[12] مدير النادي لا يفتح مساحة نادٍ آخر", !mgr.url().includes(`/club/${kayan.id}`), mgr.url().replace(BASE, ""));
   let r = await mgr.goto(BASE + `/admin/clubs/${clubId}`);
   check("[12] مدير النادي يدير ناديه", r.status() === 200 && (await mgr.locator("main").innerText()).includes(clubName));
   r = await mgr.goto(BASE + `/admin/clubs/${kayan.id}`);

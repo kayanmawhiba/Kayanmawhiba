@@ -12,7 +12,10 @@ export type ActionState = { ok?: boolean; error?: string; message?: string; redi
 export async function run(fn: () => Promise<ActionState | void>, revalidate: string | string[] = "/"): Promise<ActionState> {
   try {
     const r = (await fn()) ?? {};
-    for (const p of Array.isArray(revalidate) ? revalidate : [revalidate]) revalidatePath(p, "layout");
+    const paths = Array.isArray(revalidate) ? revalidate : [revalidate];
+    // مساحة مدير النادي تعرض البيانات نفسها التي تعدلها إجراءات الإدارة
+    if (paths.includes("/admin") && !paths.includes("/club")) paths.push("/club");
+    for (const p of paths) revalidatePath(p, "layout");
     return { ok: true, message: r.message ?? "تم الحفظ بنجاح", ...r };
   } catch (e) {
     unstable_rethrow(e);

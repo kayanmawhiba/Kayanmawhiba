@@ -11,7 +11,7 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(`console ${pag
 await page.goto(BASE + "/login");
 await page.fill('input[name="email"]', email);
 await page.fill('input[name="password"]', password);
-await Promise.all([page.waitForURL(/\/app/), page.click('button[type="submit"]')]);
+await Promise.all([page.waitForURL(/\/(app|admin|club)/), page.click('button[type="submit"]')]);
 let bad = 0;
 for (const p of pages) {
   const r = await page.goto(BASE + p);

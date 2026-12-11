@@ -136,3 +136,12 @@ export function ScopeSelect({ lists, allowPlatform, defaultValue }: { lists: { c
     </>
   );
 }
+
+/** يحدد خيار الراديو نفسه لكل عناصر مجموعة (مثل: تحديد الجميع حاضرين) */
+export function MarkAll({ group, value, label }: { group: string; value: string; label: string }) {
+  return (
+    <button type="button" className="btn-outline btn-sm" onClick={() => {
+      document.querySelectorAll<HTMLInputElement>(`input[type="radio"][data-group="${group}"][value="${value}"]`).forEach((r) => (r.checked = true));
+    }}>{label}</button>
+  );
+}

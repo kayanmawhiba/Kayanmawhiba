@@ -1,6 +1,7 @@
 import { requireUser } from "@/server/auth";
 import { getAccess } from "@/server/rbac";
 import { unreadCount } from "@/server/services/notifications";
+import { spacesFor } from "@/server/services/club-workspace";
 import { Shell, type NavItem } from "@/components/shell";
 import { db, schema } from "@/server/db";
 import { eq } from "drizzle-orm";
@@ -24,8 +25,10 @@ export default async function MemberLayout({ children }: { children: React.React
     { href: "/app/profile", label: "ملفي الشخصي", icon: "UserRound" },
     ...(children_.length ? [{ href: "/app/children", label: "أبنائي", icon: "Baby" } as NavItem] : []),
   ];
+  const spaces = access.isStaff ? await spacesFor(access, "app") : undefined;
+  const firstStaff = spaces?.find((s) => !s.current);
   return (
-    <Shell items={items} user={user} unread={unread} switchTo={access.isStaff ? { href: "/admin", label: "لوحة الإدارة", admin: true } : undefined}>
+    <Shell items={items} user={user} unread={unread} spaces={spaces} switchTo={firstStaff ? { href: firstStaff.href, label: firstStaff.label, admin: true } : undefined}>
       {children}
     </Shell>
   );
