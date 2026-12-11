@@ -1,0 +1,8 @@
+node_modules
+.next
+.env
+uploads
+*.tsbuildinfo
+next-env.d.ts
+test-results
+tests/e2e/screenshots
