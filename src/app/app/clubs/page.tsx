@@ -10,7 +10,7 @@ import { requestClubJoin } from "@/app/actions/member";
 import { ADMISSION, CLUB_KIND, MEMBERSHIP_STATUS } from "@/lib/labels";
 import { fmtDate } from "@/lib/utils";
 
-export const metadata = { title: "مجتمعاتي وأنديتي" };
+export const metadata = { title: "مجتمعاتي" };
 
 export default async function ClubsPage() {
   const user = await requireUser();
@@ -23,7 +23,7 @@ export default async function ClubsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="مجتمعاتي وأنديتي" subtitle="المجتمعات التي تنتمي إليها، واكتشف المزيد" />
+      <PageHeader title="مجتمعاتي" subtitle="المجتمعات التي تنتمي إليها، واكتشف المزيد" />
       {mine.length === 0 ? <Empty title="لم تنضم إلى أي نادٍ بعد" hint="بعد مراجعة طلبك سيتم توجيهك للمجتمع المناسب، ويمكنك أيضاً طلب الانضمام للأندية المتاحة أدناه." icon="Building" /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {mine.filter((m) => m.m.status !== "ended").map(({ m, c }) => (

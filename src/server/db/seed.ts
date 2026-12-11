@@ -77,7 +77,7 @@ async function main() {
   ];
   const specs = [];
   for (const [i, [name, color, icon, ints]] of specsDef.entries()) {
-    const [s] = await db.insert(schema.specializations).values({ clubId: club.id, name, color, icon, sortOrder: i, description: `مجال ${name} ضمن نادي كيان موهبة.`, goals: "بناء المهارات، وتنفيذ المشروعات، والمشاركة في المسابقات." }).returning();
+    const [s] = await db.insert(schema.specializations).values({ clubId: club.id, name, color, icon, sortOrder: i, description: `مجموعة اهتمام في مجتمع كيان موهبة تجمع المهتمين بـ${name}.`, goals: "بناء المهارات، وتنفيذ المشروعات، والمشاركة في المسابقات." }).returning();
     await db.insert(schema.specializationInterests).values(ints.map((n) => ({ specializationId: s.id, interestId: I(n) })));
     specs.push(s);
   }

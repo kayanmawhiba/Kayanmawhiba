@@ -13,7 +13,7 @@ export const metadata = { title: "البحث" };
 type Hit = { href: string; title: string; sub?: string | null; icon: keyof typeof icons; color: string };
 const KINDS = [
   { key: "all", label: "الكل" }, { key: "events", label: "الفعاليات" }, { key: "clubs", label: "المجتمعات" },
-  { key: "specs", label: "المجالات" }, { key: "groups", label: "مجموعاتي" }, { key: "library", label: "المكتبة" },
+  { key: "specs", label: "مجموعات الاهتمام" }, { key: "groups", label: "فرقي" }, { key: "library", label: "المكتبة" },
 ] as const;
 
 const norm = (s: string) => s.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ً-ْ]/g, "");
@@ -55,7 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="البحث" subtitle="ابحث في الفعاليات والأندية والمجالات ومجموعاتك والمكتبة" />
+      <PageHeader title="البحث" subtitle="ابحث في الفعاليات والمجتمعات ومجموعات الاهتمام وفرقك والمكتبة" />
       <form action="/app/search" className="k-card mb-5 flex gap-2 p-2">
         <input name="q" defaultValue={q} autoFocus className="input flex-1 border-0 shadow-none" placeholder="اكتب كلمة للبحث..." aria-label="كلمة البحث" />
         {kind !== "all" && <input type="hidden" name="kind" value={kind} />}

@@ -26,7 +26,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
     <div>
       <PageHeader title="مشاركاتي" subtitle="منشوراتك ومشروعاتك وتكليفاتك" />
       <Tabs active={tab} tabs={[{ key: "posts", label: "منشوراتي", href: "?tab=posts", count: posts.length }, { key: "projects", label: "مشروعاتي", href: "?tab=projects", count: projects.length }, { key: "tasks", label: "التكليفات", href: "?tab=tasks", count: tasks.length }]} />
-      {tab === "posts" && (posts.length === 0 ? <Empty title="لم تنشر شيئاً بعد" hint="شارك في نقاشات أنديتك ومجالاتك ومجموعاتك" icon="MessagesSquare" /> : (
+      {tab === "posts" && (posts.length === 0 ? <Empty title="لم تنشر شيئاً بعد" hint="شارك في نقاشات مجتمعك ومجموعات اهتمامك وفرقك" icon="MessagesSquare" /> : (
         <div className="space-y-3">{posts.map((p) => (
           <div key={p.id} className="card p-4"><div className="flex flex-wrap items-center gap-2"><Badge tone="blue">{POST_KIND[p.kind]}</Badge><Badge tone={statusTone(p.status)}>{PST[p.status]}</Badge><span className="text-xs text-muted">{fmtDateTime(p.createdAt)}</span></div>
             <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm">{p.content}</p></div>))}</div>
@@ -38,7 +38,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
               <input name="title" required className="input" placeholder="عنوان المشروع" />
               <textarea name="description" rows={3} className="input" placeholder="وصف المشروع وفكرته" />
               <select name="status" className="input">{Object.entries(PROJECT_STATUS).filter(([k]) => k !== "approved").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-              <select name="specializationId" className="input"><option value="">المجال (اختياري)</option>{specs.filter((s) => s.m.status === "active").map(({ s }) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+              <select name="specializationId" className="input"><option value="">مجموعة الاهتمام (اختياري)</option>{specs.filter((s) => s.m.status === "active").map(({ s }) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
               <select name="groupId" className="input"><option value="">المجموعة (اختياري)</option>{groups.filter((g) => g.gm.status === "active").map(({ g }) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="share" className="accent-brand-600" />اعرضه في نقاش المجموعة</label>
               <div><span className="label">روابط</span><ListEditor name="links" initial={[]} fields={[{ key: "title", label: "العنوان" }, { key: "url", label: "https://", type: "url" }]} /></div>

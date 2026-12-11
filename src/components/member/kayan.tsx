@@ -2,6 +2,7 @@
  * مكونات الهيكل الجديد: المجتمعات، مجالات الاهتمام، مجموعات الاهتمام، الخطط.
  * نظام بصري موحد: بطاقة بيضاء، شريط لوني رفيع بلون الكيان، أيقونة داخل مربع مستدير.
  */
+import type React from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays, Check, Clock, Crown, Lock, Sparkles, Star, UserRound, UsersRound } from "lucide-react";
 import { DynIcon } from "../ui";
@@ -61,6 +62,48 @@ export function CommunityCard({ c, mine, compact }: { c: CommunityCardData; mine
 }
 
 /* ───────── بطاقة مجال اهتمام ───────── */
+/**
+ * دليل المفاهيم الثلاثة: يوضّح العلاقة بين مجالات الاهتمام (ميول بلا عضوية)
+ * واستكشاف المجموعات (اقتراحات مبنية على الميول) ومجموعات الاهتمام (عضوية فعلية).
+ */
+export function ConceptGuide({ current, hasGroups = true }: { current: "interests" | "explore" | "groups"; hasGroups?: boolean }) {
+  const steps = [
+    { key: "interests", href: "/app/interests", icon: "Heart", title: "مجالات اهتماماتي", text: "ما أميل إليه · لا يتطلب انضماماً", color: "#0FB5AE" },
+    ...(hasGroups ? [
+      { key: "explore", href: "/app/specializations/explore", icon: "Telescope", title: "استكشف المجموعات", text: "مجموعات تقترحها ميولي · اطلب الانضمام", color: "#7950E8" },
+      { key: "groups", href: "/app/specializations", icon: "UsersRound", title: "مجموعات اهتماماتي", text: "المجموعات التي انضممت إليها فعلاً", color: "#087EAE" },
+    ] : []),
+  ] as const;
+  return (
+    <nav aria-label="مجالاتي ومجموعاتي" className="grid gap-2 sm:grid-cols-3">
+      {steps.map((st, i) => {
+        const on = st.key === current;
+        return (
+          <Link key={st.key} href={st.href} aria-current={on ? "page" : undefined}
+            className={cn("relative flex items-center gap-3 rounded-2xl border p-3 transition", on ? "border-transparent bg-surface shadow-md ring-2" : "border-line bg-surface/60 hover:bg-surface")}
+            style={on ? ({ "--tw-ring-color": st.color } as React.CSSProperties) : undefined}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl text-white" style={{ background: st.color }}><DynIcon name={st.icon} className="size-4" /></span>
+            <span className="min-w-0"><b className="block text-sm">{i + 1}. {st.title}</b><span className="block truncate text-xs text-muted">{st.text}</span></span>
+            {i < steps.length - 1 && <ArrowLeft className="absolute -left-3 top-1/2 z-10 hidden size-5 -translate-y-1/2 rounded-full bg-bg p-0.5 text-muted sm:block" aria-hidden />}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** مجال اهتمام بشكل «وسم» مضغوط — يختلف بصرياً عن بطاقة المجموعة حتى لا يُظن عضوية */
+export function InterestChip({ name, icon, tag, tone = "teal" }: { name: string; icon: string | null; tag?: string; tone?: "teal" | "violet" | "muted" }) {
+  const t = tone === "teal" ? "border-k-teal/30 bg-k-teal/5 text-k-teal" : tone === "violet" ? "border-k-violet/30 bg-k-violet/5 text-k-violet" : "border-line bg-surface-2 text-muted";
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm", t)}>
+      <DynIcon name={icon ?? "Sparkles"} className="size-4 shrink-0" />
+      <b className="font-semibold text-ink">{name}</b>
+      {tag && <span className="text-[11px] opacity-80">· {tag}</span>}
+    </span>
+  );
+}
+
 const SOURCE: Record<string, string> = { self: "أضفته بنفسك", diagnostic: "من التشخيص", application: "من طلب الانضمام" };
 export function InterestTile({ name, icon, category, source, explore, score, level, href }: { name: string; icon: string | null; category?: string | null; source?: string; explore?: boolean; score?: number; level?: number | null; href?: string }) {
   const body = (

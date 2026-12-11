@@ -57,25 +57,21 @@ export async function interestProfile(userId: string) {
   ]);
   const scores = diag[0]?.scores ?? {};
   const discovered = all.filter((i) => (scores[i.id] ?? 0) > 0).map((i) => ({ i, score: Math.round(scores[i.id]) })).sort((a, b) => b.score - a.score).slice(0, 6);
+  // المجال الواحد يظهر مرة واحدة: «أميل إليه» مقدَّم على «أرغب في استكشافه»
+  const favorites = mine.filter((x) => x.mi.kind === "interest");
+  const favIds = new Set(favorites.map((x) => x.i.id));
   return {
-    favorites: mine.filter((x) => x.mi.kind === "interest"),
-    explore: mine.filter((x) => x.mi.kind === "explore"),
+    favorites,
+    explore: mine.filter((x) => x.mi.kind === "explore" && !favIds.has(x.i.id)),
     discovered, all, hasDiagnostic: !!diag[0],
   };
 }
 
-/** مجموعات الاهتمام المرتبطة بمجالات العضو (للتوجيه فقط، دون انضمام تلقائي) */
-export async function groupsForInterests(userId: string) {
-  return rows<{ id: string; name: string; color: string; icon: string | null; interests: string }>(sql`
-    select s.id, s.name, s.color, s.icon, string_agg(distinct i.name, '، ') interests
-    from specializations s
-    join clubs c on c.id = s.club_id and c.active and c.interest_groups_enabled
-    join memberships m on m.club_id = c.id and m.user_id = ${userId} and m.status = 'active'
-    join specialization_interests si on si.specialization_id = s.id
-    join member_interests mi on mi.interest_id = si.interest_id and mi.user_id = ${userId}
-    join interests i on i.id = si.interest_id
-    where s.active and not exists (select 1 from specialization_members sm where sm.specialization_id = s.id and sm.user_id = ${userId} and sm.status <> 'ended')
-    group by s.id order by count(*) desc limit 6`);
+/** هل ينتمي العضو إلى مجتمع يتيح مجموعات اهتمام؟ */
+export async function hasInterestGroups(userId: string) {
+  const r = await rows<{ x: number }>(sql`select 1 x from memberships m join clubs c on c.id = m.club_id
+    where m.user_id = ${userId} and m.status = 'active' and c.active and c.interest_groups_enabled limit 1`);
+  return r.length > 0;
 }
 
 /* ───────── مجموعات الاهتمام ───────── */
@@ -107,12 +103,15 @@ export async function myInterestGroups(userId: string) {
 
 /** المجموعات المتاحة للاستكشاف في مجتمعات العضو التي تتيح مجموعات اهتمام */
 export async function exploreGroups(userId: string) {
+  // المجموعات المتاحة في مجتمع العضو التي لم ينضم إليها بعد (الطلبات المعلقة تبقى ظاهرة بحالتها)
   return rows<{ id: string; name: string; description: string | null; color: string; icon: string | null; community: string; supervisor: string | null;
-    members: number; capacity: number | null; my_status: string | null; match: number; recommended: boolean }>(sql`
+    members: number; capacity: number | null; my_status: string | null; matched: string | null; match: number; recommended: boolean }>(sql`
     select s.id, s.name, s.description, s.color, s.icon, c.name community, u.full_name supervisor,
       (select count(*)::int from specialization_members x where x.specialization_id = s.id and x.status = 'active') members, s.capacity,
       (select sm.status from specialization_members sm where sm.specialization_id = s.id and sm.user_id = ${userId}) my_status,
-      (select count(*)::int from specialization_interests si join member_interests mi on mi.interest_id = si.interest_id and mi.user_id = ${userId}
+      (select string_agg(distinct i.name, '، ') from specialization_interests si join member_interests mi on mi.interest_id = si.interest_id and mi.user_id = ${userId}
+        join interests i on i.id = si.interest_id where si.specialization_id = s.id) matched,
+      (select count(distinct si.interest_id)::int from specialization_interests si join member_interests mi on mi.interest_id = si.interest_id and mi.user_id = ${userId}
         where si.specialization_id = s.id) match,
       exists (select 1 from diagnostic_results d, jsonb_array_elements(d.recommendations) r
         where d.user_id = ${userId} and r->>'type' = 'specialization' and r->>'id' = s.id::text) recommended
@@ -120,8 +119,9 @@ export async function exploreGroups(userId: string) {
     join clubs c on c.id = s.club_id and c.active and c.interest_groups_enabled
     join memberships m on m.club_id = c.id and m.user_id = ${userId} and m.status = 'active'
     left join users u on u.id = s.supervisor_user_id
-    where s.active
-    order by recommended desc, match desc, s.sort_order`);
+    where s.active and not exists (select 1 from specialization_members sm where sm.specialization_id = s.id and sm.user_id = ${userId} and sm.status = 'active')
+    order by (select count(*) from specialization_interests si join member_interests mi on mi.interest_id = si.interest_id and mi.user_id = ${userId} where si.specialization_id = s.id) desc,
+      recommended desc, s.sort_order`);
 }
 
 /** تحديد المجموعة الرئيسية للعضو (واحدة فقط) */

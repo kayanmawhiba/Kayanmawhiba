@@ -118,6 +118,9 @@ try {
     await m.goto(BASE + "/app/specializations");
     const t = await m.locator("main").innerText();
     check("[مجموعات اهتماماتي] تعرض المجموعتين", t.includes(gA.name) && t.includes(gB.name));
+    await m.goto(BASE + "/app/specializations/explore");
+    const ex = await m.locator("main article").allInnerTexts();
+    check("[استكشف] لا تظهر فيه المجموعات التي انضم إليها العضو", !ex.some((x) => x.includes(gA.name) || x.includes(gB.name)), `${ex.length} مجموعة متاحة`);
   });
 
   // 4) مجالات الاهتمام منفصلة عن مجموعات الاهتمام
@@ -132,6 +135,12 @@ try {
     const ints = (await one(`select count(*)::int c from member_interests where user_id=$1 and source='self'`, [u.id])).c;
     check("[المجالات] حفظ مجال اهتمام في ملف العضو", ints >= 1, `${ints} مجال`);
     check("[المجالات] اختيار مجال لا يُنشئ عضوية في مجموعة", before === after, `${before} → ${after}`);
+    // مجال واحد بحالتين في قاعدة البيانات يظهر مرة واحدة فقط
+    const dup = await one(`select i.id, i.name from interests i where i.active order by i.sort_order limit 1`);
+    await db.query(`insert into member_interests (user_id, interest_id, kind, source) values ($1,$2,'interest','self'),($1,$2,'explore','self') on conflict do nothing`, [u.id, dup.id]);
+    await m.goto(BASE + "/app/interests");
+    const chips = await m.locator('section[aria-label^="ميولي"] span.rounded-full').allInnerTexts();
+    check("[المجالات] المجال لا يتكرر في ملخص الميول", chips.filter((c) => c.includes(dup.name)).length === 1, `${chips.filter((c) => c.includes(dup.name)).length} مرة`);
   });
 
   // 5) خطة المجموعة بواسطة مشرفها + التقدم + ظهورها للأعضاء

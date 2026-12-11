@@ -23,7 +23,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <PageHeader title="الفعاليات" subtitle="محاضرات وورش وبرامج وملتقيات موجهة لأنديتك ومجالاتك" />
+      <PageHeader title="الفعاليات" subtitle="محاضرات وورش وبرامج وملتقيات موجهة لمجتمعك ومجموعات اهتمامك" />
       <Tabs active={tab} tabs={[{ key: "upcoming", label: "القادمة", href: "?tab=upcoming", count: upcoming.length }, { key: "mine", label: "تسجيلاتي", href: "?tab=mine", count: activeRegs.length }, { key: "past", label: "السابقة", href: "?tab=past" }]} />
       {tab !== "mine" && (
         <>

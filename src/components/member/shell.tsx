@@ -28,7 +28,7 @@ export function MemberShell({ user, unread, invites, subtitle, items, mobileItem
             </MobileDrawer>
             <form action="/app/search" role="search" className="relative hidden max-w-xl flex-1 md:block">
               <Search className="pointer-events-none absolute right-4 top-1/2 size-5 -translate-y-1/2 text-white/60" />
-              <input name="q" type="search" aria-label="بحث" placeholder="ابحث عن فعالية، مجتمع، مجال أو محتوى..." className="h-11 w-full rounded-full border border-white/15 bg-white/10 pr-12 pl-4 text-sm text-white outline-none transition placeholder:text-white/55 hover:bg-white/15 focus:border-k-teal focus:bg-white/15 focus:ring-4 focus:ring-k-teal/25" />
+              <input name="q" type="search" aria-label="بحث" placeholder="ابحث عن فعالية أو مجموعة أو محتوى..." className="h-11 w-full rounded-full border border-white/15 bg-white/10 pr-12 pl-4 text-sm text-white outline-none transition placeholder:text-white/55 hover:bg-white/15 focus:border-k-teal focus:bg-white/15 focus:ring-4 focus:ring-k-teal/25" />
             </form>
             <div className="flex-1 md:hidden" />
             <div className="flex items-center gap-1.5 sm:gap-2.5">

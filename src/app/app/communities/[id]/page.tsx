@@ -157,7 +157,7 @@ export default async function CommunityPage({ params, searchParams }: { params: 
         {tab === "groups" && (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {specs.map(({ s, sup, n }) => {
-              const st = explore.find((x) => x.id === s.id)?.my_status;
+              const st = mine.find((x) => x.id === s.id)?.status ?? explore.find((x) => x.id === s.id)?.my_status;
               return (
                 <Link key={s.id} href={`/app/specializations/${s.id}`} className="group relative flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-surface p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
                   <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: s.color }} />

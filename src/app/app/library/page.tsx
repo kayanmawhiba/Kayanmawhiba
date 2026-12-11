@@ -21,7 +21,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   if (q) items = items.filter((i) => (i.title + " " + (i.description ?? "")).includes(q));
   return (
     <div>
-      <PageHeader title="مكتبتي" subtitle="مصادر ومواد تعليمية مختارة لأنديتك ومجالاتك" />
+      <PageHeader title="مكتبتي" subtitle="مصادر ومواد تعليمية مختارة لمجتمعك ومجموعات اهتمامك" />
       <form className="mb-5"><input name="q" defaultValue={q} className="input max-w-md" placeholder="ابحث في المكتبة..." /></form>
       {items.length === 0 ? <Empty title="لا توجد مواد بعد" icon="LibraryBig" /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{items.map((i) => { const I = ICON[i.type] ?? Link2; return (

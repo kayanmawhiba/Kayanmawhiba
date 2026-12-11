@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Sparkles, Telescope, UserRound, UsersRound } from "lucide-react";
+import { Heart, Sparkles, Telescope, UserRound, UsersRound } from "lucide-react";
 import { requireUser } from "@/server/auth";
-import { exploreGroups } from "@/server/services/structure";
+import { exploreGroups, hasInterestGroups } from "@/server/services/structure";
 import { ActionForm, Submit } from "@/components/client";
 import { joinSpecialization } from "@/app/actions/member";
 import { DynIcon } from "@/components/ui";
-import { Encourage } from "@/components/member/kayan";
+import { ConceptGuide, Encourage } from "@/components/member/kayan";
 
 export const metadata = { title: "استكشف مجموعات الاهتمام" };
 
@@ -13,6 +13,7 @@ export default async function ExploreGroups({ searchParams }: { searchParams: Pr
   const { q } = await searchParams;
   const user = await requireUser();
   let groups = await exploreGroups(user.id);
+  const all = groups.length === 0 && (await hasInterestGroups(user.id));
   if (q) groups = groups.filter((g) => `${g.name} ${g.description ?? ""}`.includes(q));
   return (
     <div className="space-y-6">
@@ -20,12 +21,13 @@ export default async function ExploreGroups({ searchParams }: { searchParams: Pr
         <div className="k-geo absolute inset-0 opacity-25" aria-hidden />
         <div className="relative max-w-3xl">
           <h1 className="flex items-center gap-3 text-3xl font-extrabold"><Telescope className="size-8" />استكشف مجموعات الاهتمام</h1>
-          <p className="mt-2 text-white/90">تعرّف على المجموعات المتاحة في مجتمعك، واطلب الانضمام إلى ما يناسب شغفك. المجموعات المقترحة مبنية على مجالات اهتمامك ونتائج تشخيصك.</p>
+          <p className="mt-2 text-white/90">مجموعات الاهتمام المتاحة في مجتمعك التي لم تنضم إليها بعد، مرتبة حسب ميولك. الانضمام يتم بطلب، ويمكنك الانضمام إلى أكثر من مجموعة.</p>
           <form className="mt-4 max-w-md"><input name="q" defaultValue={q} placeholder="ابحث عن مجموعة..." aria-label="بحث في المجموعات" className="h-11 w-full rounded-full border border-white/20 bg-white/15 px-5 text-white outline-none placeholder:text-white/60 focus:bg-white/20" /></form>
         </div>
       </header>
+      <ConceptGuide current="explore" />
       {groups.length === 0 ? (
-        <Encourage title={q ? "لا نتائج مطابقة" : "لا توجد مجموعات متاحة لك"} text={q ? "جرّب كلمة أخرى." : "مجموعات الاهتمام متاحة لأعضاء المجتمعات التي تتيحها، مثل مجتمع كيان موهبة."} href={q ? "/app/specializations/explore" : "/app/community"} cta={q ? "عرض الكل" : "مجتمعي"} icon="Telescope" />
+        <Encourage title={q ? "لا نتائج مطابقة" : all ? "انضممت إلى كل المجموعات المتاحة" : "لا توجد مجموعات متاحة لك"} text={q ? "جرّب كلمة أخرى." : all ? "تجد مجموعاتك في «مجموعات اهتماماتي»." : "مجموعات الاهتمام متاحة لأعضاء المجتمعات التي تتيحها، مثل مجتمع كيان موهبة."} href={q ? "/app/specializations/explore" : all ? "/app/specializations" : "/app/community"} cta={q ? "عرض الكل" : all ? "مجموعات اهتماماتي" : "مجتمعي"} icon="Telescope" />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {groups.map((g) => {
@@ -40,10 +42,12 @@ export default async function ExploreGroups({ searchParams }: { searchParams: Pr
                     <p className="flex items-center gap-3 text-xs text-muted"><span className="flex items-center gap-1"><UserRound className="size-3.5" />{g.supervisor ?? "—"}</span><span className="flex items-center gap-1"><UsersRound className="size-3.5" />{g.members}{g.capacity ? `/${g.capacity}` : ""}</span></p>
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5 px-5">
-                  {g.recommended && <span className="inline-flex items-center gap-1 rounded-full bg-k-orange/15 px-2 py-0.5 text-[11px] font-bold text-[#9A5B00]"><Sparkles className="size-3" />مقترحة من تشخيصك</span>}
-                  {g.match > 0 && <span className="rounded-full bg-k-teal/10 px-2 py-0.5 text-[11px] font-bold text-k-teal">تتوافق مع {g.match} من اهتماماتك</span>}
-                </div>
+                {(g.matched || g.recommended) && (
+                  <div className="mx-5 mt-1 space-y-1 rounded-xl bg-surface-2 px-3 py-2 text-xs">
+                    {g.matched && <p className="flex items-start gap-1.5"><Heart className="mt-0.5 size-3.5 shrink-0 text-k-teal" /><span>لأنك تميل إلى: <b>{g.matched}</b></span></p>}
+                    {g.recommended && <p className="flex items-center gap-1.5"><Sparkles className="size-3.5 shrink-0 text-k-orange" /><span>رشّحها لك الاختبار التشخيصي</span></p>}
+                  </div>
+                )}
                 <p className="line-clamp-3 flex-1 px-5 pt-3 text-sm text-muted">{g.description}</p>
                 <div className="flex gap-2 p-5">
                   <Link href={`/app/specializations/${g.id}`} className="btn-outline btn-sm flex-1">التفاصيل</Link>

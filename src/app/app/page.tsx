@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClipboardCheck, FileUp, ListChecks, Mail, Megaphone, MessageSquareText, PartyPopper, Sparkles } from "lucide-react";
+import { ClipboardCheck, FileUp, ListChecks, Mail, Megaphone, MessageSquareText, PartyPopper, Sparkles, Telescope } from "lucide-react";
 import { requireUser } from "@/server/auth";
 import { db, schema } from "@/server/db";
 import { eq } from "drizzle-orm";
@@ -11,7 +11,7 @@ import { myCommunities, communityCards, interestProfile, myInterestGroups, upcom
 import { totalPoints, levelInfo, leaderboard } from "@/server/services/gamification";
 import { getSettings } from "@/server/services/settings";
 import { KSection, KEmpty, WelcomeHero, LevelCard, EventCoverCard, Podium, BadgeHex } from "@/components/member/home";
-import { ClassChip, CommunityCard, Encourage, GroupCard, InterestTile } from "@/components/member/kayan";
+import { ClassChip, CommunityCard, Encourage, GroupCard, InterestChip } from "@/components/member/kayan";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
 import { REG_STATUS, PROJECT_STATUS } from "@/lib/labels";
 import type { HomeSectionKey } from "@/lib/home-sections";
@@ -87,27 +87,30 @@ export default async function MemberHome({ searchParams }: { searchParams: Promi
     ),
 
     interests: () => (
-      <KSection key="interests" title="مجالات اهتماماتي" icon="Compass" iconColor="text-k-teal" action={{ href: "/app/interests", label: myInterestTiles.length ? "إدارة اهتماماتي" : "حدّد اهتماماتك" }}>
+      <KSection key="interests" title="مجالات اهتماماتي" icon="Heart" iconColor="text-k-teal" action={{ href: "/app/interests", label: myInterestTiles.length ? "تعديل ميولي" : "حدّد ميولك" }}>
         {myInterestTiles.length === 0 && discoveredOnly.length === 0 ? (
-          <Encourage title="ما الذي يشغفك؟" text="اختر المجالات التي تميل إليها أو ترغب في استكشافها، أو أجرِ الاختبار التشخيصي لنكتشفها معاً." href="/app/interests" cta="حدّد اهتماماتك" icon="Compass" />
+          <Encourage title="ما الذي يشغفك؟" text="اختر المجالات التي تميل إليها أو ترغب في استكشافها، أو أجرِ الاختبار التشخيصي لنكتشفها معاً." href="/app/interests" cta="حدّد ميولك" icon="Heart" />
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {myInterestTiles.slice(0, 8).map((t) => <InterestTile key={`${t.i.id}-${t.explore}`} name={t.i.name} icon={t.i.icon} category={t.i.category} source={t.source} level={t.level} explore={t.explore} href="/app/interests" />)}
-              {discoveredOnly.map((d) => <InterestTile key={d.i.id} name={d.i.name} icon={d.i.icon} score={d.score} href="/app/interests" />)}
+            <div className="flex flex-wrap gap-2">
+              {myInterestTiles.slice(0, 10).map((t) => <InterestChip key={t.i.id} name={t.i.name} icon={t.i.icon} tone={t.explore ? "violet" : "teal"} tag={t.explore ? "أستكشفه" : t.level ? "★".repeat(t.level) : undefined} />)}
+              {discoveredOnly.map((d) => <InterestChip key={d.i.id} name={d.i.name} icon={d.i.icon} tone="muted" tag={`من التشخيص ${d.score}%`} />)}
             </div>
-            <p className="mt-3 text-xs text-muted">مجالات اهتمامك تعبّر عن ميولك، ولا تعني الانضمام إلى مجموعة؛ الانضمام يتم بطلب من صفحة المجموعات.</p>
+            <p className="mt-3 text-xs text-muted">ميولك جزء من ملفك ولا تعني عضوية؛ نستخدمها لنقترح عليك المجموعات والفعاليات.</p>
           </>
         )}
       </KSection>
     ),
 
     groups: () => !groupsEnabled ? null : (
-      <KSection key="groups" title="مجموعات اهتماماتي" icon="Shapes" iconColor="text-k-violet" action={{ href: "/app/specializations/explore", label: "استكشف مجموعات الاهتمام" }}>
+      <KSection key="groups" title="مجموعات اهتماماتي" icon="UsersRound" iconColor="text-k-blue" action={igroups.length ? { href: "/app/specializations", label: "كل مجموعاتي" } : undefined}>
         {igroups.length === 0 ? (
-          <Encourage title="لم تنضم إلى مجموعة اهتمام بعد" text="مجموعات الاهتمام مساحات تخصصية تلتقي فيها بأقرانك وتنفذ مشروعات وتحديات. اختر ما يناسب شغفك." href="/app/specializations/explore" cta="استكشف مجموعات الاهتمام" icon="Telescope" />
+          <Encourage title="لم تنضم إلى مجموعة اهتمام بعد" text="مجموعات الاهتمام مساحات تخصصية تلتقي فيها بأقرانك وتنفذ مشروعات وتحديات. نقترح عليك ما يناسب ميولك." href="/app/specializations/explore" cta="استكشف المجموعات" icon="Telescope" />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{igroups.map((g) => <GroupCard key={g.id} g={g} />)}</div>
+          <>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{igroups.map((g) => <GroupCard key={g.id} g={g} />)}</div>
+            <Link href="/app/specializations/explore" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-k-violet hover:underline"><Telescope className="size-4" />استكشف مجموعات أخرى تناسب ميولك</Link>
+          </>
         )}
       </KSection>
     ),
