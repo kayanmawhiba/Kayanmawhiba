@@ -28,6 +28,8 @@ export class Access {
   scope(p: Permission): ScopeSets {
     return this.byPerm.get(p) ?? { all: false, clubIds: new Set(), specIds: new Set(), groupIds: new Set(), eventIds: new Set() };
   }
+  /** صلاحياته مقصورة على مجموعات (قائد مجموعة طالب مثلاً) */
+  get onlyGroupScoped() { const v = [...this.byPerm.values()]; return v.length > 0 && v.every((s) => !s.all && !s.clubIds.size && !s.specIds.size && !s.eventIds.size); }
   get isStaff() { return [...this.byPerm.values()].some((s) => s.all || s.clubIds.size || s.specIds.size || s.groupIds.size || s.eventIds.size); }
 
   can(p: Permission, ctx: Ctx = {}) {
@@ -109,7 +111,8 @@ export async function currentAccess() {
 export async function requirePermission(p: Permission): Promise<{ user: SessionUser; access: Access }> {
   const ctx = await currentAccess();
   if (!ctx) redirect("/login");
-  if (!ctx.access.any(p)) redirect("/admin?denied=1");
+  // لا نعيد التوجيه إلى /admin لمن لا يملك لوحة المؤشرات حتى لا تتكرر الإعادة بلا نهاية
+  if (!ctx.access.any(p)) redirect(ctx.access.any("dashboard.view") ? "/admin?denied=1" : "/start?denied=1");
   return ctx;
 }
 

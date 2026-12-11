@@ -15,6 +15,16 @@
   --color-brand-700: #1E40AF;
   --color-teal-brand: #0E9FB0;
   --color-accent: #F5A524;
+
+  /* نظام تصميم واجهة العضو (Kayan Club) */
+  --color-k-navy: #142B55;
+  --color-k-navy-2: #0E1F42;
+  --color-k-blue: #087EAE;
+  --color-k-teal: #12B8B0;
+  --color-k-violet: #7950E8;
+  --color-k-orange: #FFAA24;
+  --color-k-bg: #F4F6FA;
+  --radius-k: 1.25rem;
   --color-accent-600: #D98A0B;
 
   --color-bg: var(--bg);
@@ -26,7 +36,7 @@
 }
 
 :root {
-  --bg: #F4F7FB;
+  --bg: #F4F6FA;
   --surface: #FFFFFF;
   --surface-2: #F1F5F9;
   --line: #E2E8F0;
@@ -64,6 +74,22 @@ body { font-feature-settings: "ss01"; -webkit-font-smoothing: antialiased; }
 @utility dots { background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 18px 18px; }
 @utility table { @apply w-full text-sm; & th { @apply px-4 py-3 text-start text-xs font-semibold text-muted bg-surface-2 whitespace-nowrap; } & td { @apply px-4 py-3 border-t border-line align-middle; } & tr:hover td { @apply bg-surface-2/50; } }
 
+
+/* ───── مكونات واجهة العضو ───── */
+@utility k-card { @apply rounded-[1.25rem] border border-line/70 bg-surface shadow-[0_6px_24px_-12px_rgba(20,43,85,0.18)]; }
+@utility k-card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-14px_rgba(20,43,85,0.32)]; }
+@utility k-hero { background: radial-gradient(600px 300px at 15% 110%, rgba(121,80,232,.55), transparent 60%), radial-gradient(500px 260px at 95% -20%, rgba(18,184,176,.35), transparent 60%), linear-gradient(115deg, #0A5FA8 0%, #2B4FD8 45%, #5B3FD6 75%, #7950E8 100%); }
+@utility k-sidebar { background: linear-gradient(180deg, #142B55 0%, #11264D 55%, #0E1F42 100%); }
+@utility k-level { background: radial-gradient(400px 200px at 100% 0%, rgba(18,184,176,.25), transparent 60%), linear-gradient(160deg, #142B55, #0E1F42); }
+@utility k-glass { @apply bg-white/12 ring-1 ring-white/25 backdrop-blur-md; }
+@utility k-hex { clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+@utility k-icon { @apply grid shrink-0 place-items-center rounded-2xl; }
+
+@keyframes float-y { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.animate-float { animation: float-y 5s ease-in-out infinite; }
+@keyframes twinkle { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
+.animate-twinkle { animation: twinkle 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .animate-float, .animate-twinkle, .animate-fade-up { animation: none; } }
 
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-fade-up { animation: fade-up .35s ease-out both; }

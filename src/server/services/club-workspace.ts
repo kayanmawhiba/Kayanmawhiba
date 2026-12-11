@@ -1,3 +1,4 @@
+import { adminEntry } from "@/lib/admin-nav";
 /**
  * مساحة عمل مدير النادي: بيانات تشغيلية لنادٍ واحد (لا تتعدى نطاقه).
  */
@@ -34,8 +35,10 @@ export async function homeFor(access: Access) {
   if (access.isPlatform("dashboard.view")) return "/admin";
   const clubs = await managedClubs(access);
   if (clubs.length) return `/club/${clubs[0].id}`;
-  if (access.isStaff) return "/admin";
-  return "/app";
+  // قائد مجموعة من الأعضاء: مساحته الأساسية واجهة العضو، ويصل لإدارة مجموعته من «مساحاتي»
+  if (access.onlyGroupScoped) return "/app";
+  // طاقم بلا لوحة مؤشرات (قائد مجموعة، مدرب...): يدخل أول قسم إداري متاح له
+  return adminEntry(access) ?? "/app";
 }
 
 /** شرط: الفعالية تستهدف النادي أو أحد مجالاته أو مجموعاته */
@@ -147,7 +150,8 @@ export async function clubSpecs(clubId: string) {
 export async function spacesFor(access: Access, current: string) {
   const w = await workspacesFor(access);
   const list: { href: string; label: string; icon: "Shield" | "Building" | "LayoutGrid"; color?: string | null; current?: boolean }[] = [];
-  if (w.admin) list.push({ href: "/admin", label: "لوحة الإدارة", icon: "Shield", color: "#0B1F3A", current: current === "admin" });
+  const entry = adminEntry(access);
+  if (w.admin && entry) list.push({ href: entry, label: "لوحة الإدارة", icon: "Shield", color: "#0B1F3A", current: current === "admin" });
   for (const c of w.clubs) list.push({ href: `/club/${c.id}`, label: c.name, icon: "Building", color: c.color ?? "#1D4ED8", current: current === c.id });
   list.push({ href: "/app", label: "واجهة العضو", icon: "LayoutGrid", color: "#0E9FB0", current: current === "app" });
   return list;

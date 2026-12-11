@@ -73,7 +73,8 @@ await step("تقديم طلب عضوية", async () => {
   await ints.nth(0).click(); await ints.nth(1).click();
   await member.getByRole("button", { name: "التالي" }).click();
   await member.fill('textarea[name="goals"]', "أرغب في تطوير مهاراتي في الابتكار");
-  await member.getByRole("button", { name: "التالي" }).click();
+  // قد تضيف الإدارة أقساماً جديدة للنموذج: نتقدّم حتى خطوة الحساب
+  for (let i = 0; i < 6 && !(await member.locator('input[name="password"]').isVisible()); i++) await member.getByRole("button", { name: "التالي" }).click();
   await member.fill('input[name="password"]', memberPw);
   await member.fill('input[name="password_confirm"]', memberPw);
   await member.check('input[name="accept_terms"]');
@@ -88,6 +89,9 @@ await step("تقديم طلب عضوية", async () => {
 
 // ───────── 1: تسجيل الخروج والدخول ─────────
 await step("تسجيل الخروج والدخول", async () => {
+  // زر الخروج داخل قائمة المستخدم في واجهة العضو الجديدة
+  const menu = member.locator("details[data-user-menu] > summary");
+  if (await menu.count()) await menu.first().click();
   await Promise.all([member.waitForURL(/\/(login|$)/, { timeout: 30000 }).catch(() => {}), member.getByRole("button", { name: "تسجيل الخروج" }).first().click()]);
   const r = await member.goto(BASE + "/app");
   check("[1] تسجيل الخروج يمنع الوصول للوحة العضو", /\/login/.test(member.url()), member.url());

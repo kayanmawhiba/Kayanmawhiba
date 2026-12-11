@@ -19,3 +19,24 @@ export function Logo({ className, light, compact }: { className?: string; light?
     </Link>
   );
 }
+
+/** شعار واجهة العضو: نجمة متعددة الألوان مع اسم النادي بالعربية والإنجليزية */
+export function KayanLogo({ className }: { className?: string }) {
+  return (
+    <Link href="/app" className={cn("flex items-center gap-3", className)} aria-label="نادي كيان موهبة — الرئيسية">
+      <svg viewBox="0 0 48 48" className="size-11 shrink-0 drop-shadow-[0_4px_12px_rgba(18,184,176,.35)]" aria-hidden>
+        <defs>
+          <linearGradient id="kstar" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#12B8B0" /><stop offset=".45" stopColor="#087EAE" /><stop offset=".75" stopColor="#7950E8" /><stop offset="1" stopColor="#FFAA24" />
+          </linearGradient>
+        </defs>
+        <path d="M24 3.5l5.6 12.3 13.4 1.4-10 9.1 2.9 13.2L24 32.8l-11.9 6.7 2.9-13.2-10-9.1 13.4-1.4z" fill="none" stroke="url(#kstar)" strokeWidth="4.2" strokeLinejoin="round" />
+        <circle cx="24" cy="23" r="3.6" fill="#FFAA24" />
+      </svg>
+      <span className="leading-tight">
+        <span className="block text-lg font-bold text-white">نادي كيان موهبة</span>
+        <span className="block text-sm font-medium tracking-wide text-white/70" dir="ltr">Kayan Club</span>
+      </span>
+    </Link>
+  );
+}

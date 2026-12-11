@@ -1,141 +1,191 @@
 import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
-import { CheckCircle2, Circle, ArrowLeft, Sparkles, Megaphone, ClipboardCheck, Mail } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardCheck, Mail, Megaphone, Sparkles } from "lucide-react";
 import { requireUser } from "@/server/auth";
 import { db, schema } from "@/server/db";
-import { Avatar, Badge, Card, DynIcon, Empty, Progress, Stat } from "@/components/ui";
+import { Badge, DynIcon } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
-import { EventCard } from "@/components/event-card";
 import { respondGroupInvite } from "@/app/actions/member";
-import { myClubs, mySpecializations, myGroups, upcomingEventsFor, pendingTasks, latestAnnouncements, myBadges, latestApplication, journeyProgress } from "@/server/services/member";
-import { totalPoints, levelInfo } from "@/server/services/gamification";
+import { myGroups, mySpecializations, upcomingEventsFor, pendingTasks, latestAnnouncements, myBadges, latestApplication, latestDiagnostic, journeyProgress, memberCounts, myRank, nextBadges } from "@/server/services/member";
+import { totalPoints, levelInfo, leaderboard } from "@/server/services/gamification";
+import { getSettings } from "@/server/services/settings";
+import { KSection, KEmpty, WelcomeHero, LevelCard, StatTile, EventCoverCard, Podium, BadgeHex, JourneyMountain, type Stage } from "@/components/member/home";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
+import { REG_STATUS } from "@/lib/labels";
 
 export const metadata = { title: "الرئيسية" };
 
 export default async function MemberHome({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const user = await requireUser();
   const { welcome } = await searchParams;
-  const [clubs, specs, groups, events, tasks, ann, badges, app, journey, points] = await Promise.all([
-    myClubs(user.id), mySpecializations(user.id), myGroups(user.id), upcomingEventsFor(user.id, 6), pendingTasks(user.id),
-    latestAnnouncements(user.id), myBadges(user.id), latestApplication(user.id), journeyProgress(user.id), totalPoints(user.id),
+  const [specs, groups, events, tasks, ann, badges, app, diag, journey, points, counts, rank, locked, settings] = await Promise.all([
+    mySpecializations(user.id), myGroups(user.id), upcomingEventsFor(user.id, 3), pendingTasks(user.id), latestAnnouncements(user.id, 3),
+    myBadges(user.id), latestApplication(user.id), latestDiagnostic(user.id), journeyProgress(user.id), totalPoints(user.id),
+    memberCounts(user.id), myRank(user.id), nextBadges(user.id, 3), getSettings(),
   ]);
-  const level = await levelInfo(points);
+  const [level, top] = await Promise.all([levelInfo(points), settings.leaderboard_enabled ? leaderboard(3) : Promise.resolve([])]);
   const regs = events.length ? await db.select().from(schema.registrations).where(and(eq(schema.registrations.userId, user.id), inArray(schema.registrations.eventId, events.map((e) => e.e.id)))) : [];
   const invites = groups.filter((g) => g.gm.status === "invited");
-  const activeClubs = clubs.filter((c) => c.m.status === "active");
-  const hour = Number(new Intl.DateTimeFormat("en", { hour: "numeric", hour12: false, timeZone: "Asia/Riyadh" }).format(new Date()));
+  const firstName = user.fullName.split(" ")[0];
+  const attended = journey.steps[5]?.done;
+
+  const stages: Stage[] = [
+    { key: "discover", label: "اكتشف", done: !!diag, href: "/app/diagnostic", hint: diag ? "أكملت اكتشاف ميولك" : "أكمل الاختبار التشخيصي لاكتشاف ميولك", color: "#12B8B0" },
+    { key: "learn", label: "تعلّم", done: !!attended, href: "/app/events", hint: attended ? "حضرت فعاليات النادي" : "احضر أول فعالية", color: "#087EAE" },
+    { key: "share", label: "شارك", done: counts.posts > 0, href: "/app/posts", hint: counts.posts ? `نشرت ${counts.posts} مشاركة` : "انشر أول مشاركة في مجتمعك", color: "#7950E8" },
+    { key: "create", label: "أبدع", done: counts.projects > 0, href: "/app/posts?tab=projects", hint: counts.projects ? "لديك مشروعات" : "ابدأ مشروعك الأول", color: "#FFAA24" },
+  ];
+  const message = !diag ? "ابدأ رحلتك باكتشاف ميولك واهتماماتك" : stages.every((s) => s.done) ? "أنت تصنع أثراً، واصل الإبداع!" : "رحلتك لاكتشاف مواهبك مستمرة";
+
+  // تحدياتي الحالية: التكليفات المطلوبة أولاً ثم مراحل الرحلة
+  const challenges = [
+    ...tasks.map((t) => ({ key: t.component_id, label: `تسليم تكليف: ${t.title}`, done: false, href: `/app/events/${t.event_id}#c-${t.component_id}` })),
+    ...journey.steps.map((s) => ({ key: s.label, label: s.label, done: s.done, href: s.href })),
+  ];
+  const shown = [...challenges.filter((c) => !c.done), ...challenges.filter((c) => c.done)].slice(0, 5);
+  const challengePct = Math.round((challenges.filter((c) => c.done).length / Math.max(1, challenges.length)) * 100);
+  const recs = (diag?.recommendations ?? []).filter((r) => r.type === "specialization").slice(0, 4);
 
   return (
     <div className="space-y-6">
-      {welcome && <div className="card flex items-center gap-3 border-emerald-300 bg-emerald-50 p-4 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200"><Sparkles className="size-5" />أهلاً بك في نادي كيان موهبة! تم استلام طلبك، وسنوافيك بالتحديثات عبر الإشعارات.</div>}
+      {welcome && <div className="k-card flex items-center gap-3 border-emerald-300 bg-emerald-50 p-4 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200"><Sparkles className="size-5" />أهلاً بك في نادي كيان موهبة! تم استلام طلبك، وسنوافيك بالتحديثات عبر الإشعارات.</div>}
 
-      <section className="hero-grad relative overflow-hidden rounded-3xl p-6 text-white md:p-8 animate-fade-up">
-        <div className="dots absolute inset-0 opacity-50" />
-        <div className="relative flex flex-wrap items-center gap-5">
-          <Avatar name={user.fullName} src={user.avatarUrl} size={72} className="ring-4 ring-white/20" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-white/70">{hour < 12 ? "صباح الخير" : "مساء الخير"} 👋</p>
-            <h1 className="text-2xl font-bold md:text-3xl">{user.fullName}</h1>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {activeClubs.map(({ c }) => <span key={c.id} className="chip bg-white/15 text-white ring-1 ring-white/20">{c.name}</span>)}
-              {level.current && <span className="chip bg-accent text-navy-900">المستوى: {level.current.name}</span>}
+      {/* الصف الأول: المستوى + الترحيب */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,23rem)_1fr]">
+        <LevelCard points={points} level={level.current?.name ?? null} next={level.next ? { name: level.next.name, minPoints: level.next.minPoints } : null} progress={level.progress} />
+        <div className="order-first xl:order-none"><WelcomeHero name={firstName} avatarUrl={user.avatarUrl} message={message} stages={stages} /></div>
+      </div>
+
+      {/* تنبيهات تحتاج تصرفاً */}
+      {(app && app.s.outcome !== "accept") || invites.length ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {app && app.s.outcome !== "accept" && (
+            <Link href="/app/application" className="k-card k-card-hover flex items-center gap-4 p-4">
+              <span className="k-icon size-12 bg-k-blue/10 text-k-blue"><ClipboardCheck className="size-6" /></span>
+              <div className="min-w-0 flex-1"><div className="text-sm text-muted">حالة طلب العضوية</div>
+                <div className="flex flex-wrap items-center gap-2"><Badge color={app.s.color}>{app.s.name}</Badge><span className="text-xs text-muted">قُدّم في {fmtDate(app.a.createdAt)}</span></div>
+                {app.a.decisionReason && <p className="mt-1 line-clamp-1 text-sm">{app.a.decisionReason}</p>}</div>
+            </Link>
+          )}
+          {invites.map(({ g }) => (
+            <div key={g.id} className="k-card flex flex-wrap items-center gap-3 border-k-violet/30 p-4">
+              <span className="k-icon size-12 bg-k-violet/10 text-k-violet"><Mail className="size-6" /></span>
+              <div className="min-w-0 flex-1"><div className="text-sm text-muted">دعوة جديدة</div><div className="font-semibold">الانضمام إلى «{g.name}»</div></div>
+              <div className="flex gap-2">
+                <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="accept" /><Submit className="btn btn-sm bg-k-violet text-white hover:brightness-110" pendingText="...">قبول</Submit></ActionForm>
+                <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="decline" /><Submit className="btn-outline btn-sm" pendingText="...">اعتذار</Submit></ActionForm>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {/* الإحصاءات */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+        <StatTile value={counts.clubs} label="أندية" icon="Flag" color="#FF7A45" href="/app/clubs" />
+        <StatTile value={counts.specs} label="مجالات" icon="LayoutGrid" color="#12B8B0" href="/app/specializations" />
+        <StatTile value={counts.communities} label="مجتمعات" icon="Users" color="#087EAE" href="/app/clubs" />
+        <StatTile value={counts.posts} label="مشاركة" icon="Layers" color="#7950E8" href="/app/posts" />
+        <div className="col-span-2 md:col-span-1"><StatTile value={counts.achievements} label="إنجازات" icon="Trophy" color="#FFAA24" href="/app/achievements" /></div>
+      </div>
+
+      {/* الصف الثالث */}
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[1fr_1.55fr_1fr]">
+        <KSection title="مجالات التخصص" icon="Compass" action={{ href: "/app/specializations", label: "استكشف" }}>
+          {specs.length > 0 ? (
+            <ul className="space-y-2.5">
+              {specs.map(({ s, m }) => (
+                <li key={s.id}>
+                  <Link href={`/app/specializations/${s.id}`} className="flex items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 transition hover:brightness-95" style={{ background: `${s.color}1F` }}>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-4" /></span>
+                    <span className="flex-1 truncate text-sm font-bold">{s.name}</span>
+                    {m.status !== "active" && <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-semibold text-amber-700">بانتظار الموافقة</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : recs.length > 0 ? (
+            <div>
+              <p className="mb-3 text-sm text-muted">مقترحة لك حسب ملفك التشخيصي:</p>
+              <ul className="space-y-2.5">{recs.map((r) => (
+                <li key={r.id}><Link href={`/app/specializations/${r.id}`} className="flex items-center justify-between gap-2 rounded-full border border-dashed border-k-blue/40 px-4 py-2 text-sm font-semibold hover:bg-k-blue/5">
+                  <span className="truncate">{r.name}</span><span className="text-xs text-k-blue">{r.score}%</span></Link></li>
+              ))}</ul>
+            </div>
+          ) : <KEmpty text="لم تنضم إلى مجال تخصصي بعد" href="/app/specializations" cta="استكشف المجالات" icon="Shapes" />}
+        </KSection>
+
+        <KSection title="الفعاليات القادمة" icon="CalendarDays" action={{ href: "/app/events", label: "عرض الكل" }} className="lg:col-span-2 xl:col-span-1">
+          {events.length === 0 ? <KEmpty text="لا توجد فعاليات قادمة موجهة لأنديتك ومجالاتك حالياً" href="/app/events" cta="تصفح الفعاليات" icon="CalendarDays" /> : (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {events.map(({ e, t }) => {
+                const r = regs.find((x) => x.eventId === e.id && x.status !== "cancelled" && x.status !== "rejected");
+                return <EventCoverCard key={e.id} id={e.id} title={e.title} startAt={e.startAt} cover={e.coverUrl} typeName={t?.name ?? null} typeIcon={t?.icon ?? null} color={t?.color ?? "#087EAE"} reg={r ? REG_STATUS[r.status] : undefined} />;
+              })}
+            </div>
+          )}
+        </KSection>
+
+        <KSection title="تحدياتي الحالية" icon="Target" iconColor="text-k-violet">
+          <ul className="divide-y divide-line">
+            {shown.map((c) => (
+              <li key={c.key}>
+                <Link href={c.href} className="flex items-center gap-3 py-2.5 text-sm hover:text-k-blue">
+                  {c.done ? <CheckCircle2 className="size-6 shrink-0 fill-emerald-500 text-white" /> : <Circle className="size-6 shrink-0 text-line" strokeWidth={2.2} />}
+                  <span className={c.done ? "text-muted" : "font-medium"}>{c.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4">
+            <div className="text-xs text-muted">نسبة الإنجاز</div>
+            <div className="mt-1.5 flex items-center gap-3">
+              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-gradient-to-l from-k-teal to-emerald-500" style={{ width: `${challengePct}%` }} /></div>
+              <span className="text-2xl font-extrabold tabular-nums text-k-teal">{challengePct}%</span>
             </div>
           </div>
-          <div className="w-full rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur sm:w-72">
-            <div className="flex items-baseline justify-between"><span className="text-sm text-white/75">نقاطي</span><span className="text-2xl font-bold tabular-nums">{points}</span></div>
-            <Progress value={level.progress} className="mt-2 bg-white/15" />
-            <div className="mt-1.5 text-xs text-white/70">{level.next ? `${level.next.minPoints - points} نقطة للوصول إلى «${level.next.name}»` : "وصلت إلى أعلى مستوى 🎉"}</div>
-          </div>
-        </div>
-      </section>
+        </KSection>
+      </div>
 
-      {app && app.s.outcome !== "accept" && (
-        <Card title="حالة طلب العضوية" icon={<ClipboardCheck className="size-4 text-brand-600" />} actions={<Link href="/app/application" className="text-sm text-brand-600">التفاصيل</Link>}>
-          <div className="flex flex-wrap items-center gap-3"><Badge color={app.s.color}>{app.s.name}</Badge><span className="text-sm text-muted">قُدّم في {fmtDate(app.a.createdAt)}</span>
-            {app.a.decisionReason && <span className="text-sm">— {app.a.decisionReason}</span>}</div>
-        </Card>
+      {/* الصف الرابع */}
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[1.55fr_1.15fr_1fr]">
+        <KSection title="رحلتي في النادي" icon="ChartNoAxesCombined" className="lg:col-span-2 xl:col-span-1" bodyClass="pt-2">
+          <JourneyMountain steps={journey.steps} />
+        </KSection>
+
+        <KSection title="آخر الإنجازات" icon="Award" iconColor="text-k-violet" action={{ href: "/app/achievements", label: "الكل" }}>
+          {badges.length + locked.length === 0 ? <KEmpty text="شارك في الفعاليات لتحصل على أول شارة" icon="Award" /> : (
+            <div className="grid grid-cols-3 gap-3">
+              {badges.slice(0, 3).map(({ b }) => <BadgeHex key={b.id} name={b.name} icon={b.icon} color={b.color} hint={b.description} />)}
+              {locked.slice(0, Math.max(0, 3 - badges.length)).map((b) => <BadgeHex key={b.id} name={b.name} icon={b.icon} color={b.color} locked hint={`لم تُفتح بعد: ${b.description ?? ""}`} />)}
+            </div>
+          )}
+        </KSection>
+
+        <KSection title="لوحة المتصدرين" icon="Crown" iconColor="text-k-orange" action={settings.leaderboard_enabled ? { href: "/app/achievements?tab=board", label: "عرض اللوحة" } : undefined}>
+          {settings.leaderboard_enabled ? (
+            <>
+              <Podium top={top} meId={user.id} />
+              {rank && <p className="mt-4 rounded-xl bg-surface-2 px-3 py-2 text-center text-sm">ترتيبك <b className="text-k-blue">#{rank.rank}</b> من {rank.total} عضو</p>}
+            </>
+          ) : <KEmpty text="لوحة المتصدرين غير مفعّلة حالياً" icon="Crown" />}
+        </KSection>
+      </div>
+
+      {/* آخر الإعلانات */}
+      {ann.length > 0 && (
+        <KSection title="آخر الإعلانات" icon="Megaphone" iconColor="text-k-orange">
+          <ul className="grid gap-3 md:grid-cols-3">
+            {ann.map(({ p, author }) => (
+              <li key={p.id} className="rounded-2xl bg-surface-2 p-4">
+                <div className="flex items-start gap-2"><Megaphone className="mt-0.5 size-4 shrink-0 text-k-orange" /><span className="font-semibold">{p.title ?? p.content.slice(0, 60)}</span></div>
+                <p className="mt-1.5 line-clamp-3 text-sm text-muted">{p.content}</p>
+                <div className="mt-2 text-[11px] text-muted">{author} · {fmtDateTime(p.createdAt)}</div>
+              </li>
+            ))}
+          </ul>
+        </KSection>
       )}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="أنديتي ومجتمعاتي" value={activeClubs.length} icon="Building" tone="navy" />
-        <Stat label="مجالاتي التخصصية" value={specs.filter((s) => s.m.status === "active").length} icon="Shapes" tone="teal" />
-        <Stat label="مجموعاتي" value={groups.filter((g) => g.gm.status === "active").length} icon="UsersRound" tone="violet" />
-        <Stat label="الشارات" value={badges.length} icon="Award" tone="amber" />
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
-          <Card title="الفعاليات القادمة" actions={<Link href="/app/events" className="text-sm text-brand-600">عرض الكل</Link>}>
-            {events.length === 0 ? <Empty title="لا توجد فعاليات قادمة حالياً" hint="ستظهر هنا الفعاليات الموجهة لأنديتك ومجالاتك" icon="CalendarDays" /> : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {events.map(({ e, t }) => <EventCard key={e.id} e={e} t={t} href={`/app/events/${e.id}`} regStatus={regs.find((r) => r.eventId === e.id && r.status !== "cancelled")?.status} />)}
-              </div>
-            )}
-          </Card>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card title="المهام المطلوبة" icon={<ClipboardCheck className="size-4 text-teal-brand" />}>
-              {tasks.length === 0 ? <p className="text-sm text-muted">لا توجد مهام مطلوبة الآن ✨</p> : (
-                <ul className="space-y-2">{tasks.map((t) => (
-                  <li key={t.component_id}><Link href={`/app/events/${t.event_id}#c-${t.component_id}`} className="flex items-center justify-between gap-2 rounded-xl border border-line p-3 hover:bg-surface-2">
-                    <div><div className="text-sm font-medium">{t.title}</div><div className="text-xs text-muted">{t.event_title}</div></div><ArrowLeft className="size-4 text-muted" /></Link></li>
-                ))}</ul>
-              )}
-            </Card>
-            <Card title="الدعوات الجديدة" icon={<Mail className="size-4 text-violet-600" />}>
-              {invites.length === 0 ? <p className="text-sm text-muted">لا توجد دعوات جديدة</p> : (
-                <ul className="space-y-2">{invites.map(({ g }) => (
-                  <li key={g.id} className="flex items-center justify-between gap-2 rounded-xl border border-line p-3">
-                    <div className="text-sm font-medium">دعوة للانضمام إلى «{g.name}»</div>
-                    <div className="flex gap-1">
-                      <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="accept" /><Submit className="btn-teal btn-sm" pendingText="...">قبول</Submit></ActionForm>
-                      <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="decline" /><Submit className="btn-outline btn-sm" pendingText="...">اعتذار</Submit></ActionForm>
-                    </div>
-                  </li>))}</ul>
-              )}
-            </Card>
-          </div>
-
-          <Card title="آخر الإعلانات" icon={<Megaphone className="size-4 text-accent" />}>
-            {ann.length === 0 ? <p className="text-sm text-muted">لا توجد إعلانات</p> : (
-              <ul className="divide-y divide-line">{ann.map(({ p, author }) => (
-                <li key={p.id} className="py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center justify-between gap-2"><span className="font-medium">{p.title ?? p.content.slice(0, 60)}</span><span className="text-xs text-muted">{fmtDateTime(p.createdAt)}</span></div>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted">{p.content}</p><span className="text-xs text-muted">— {author}</span>
-                </li>))}</ul>
-            )}
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Card title="مؤشر التقدم الشخصي">
-            <div className="mb-3 flex items-baseline justify-between"><span className="text-3xl font-bold text-brand-600 tabular-nums">{journey.percent}%</span><span className="text-xs text-muted">من رحلتك</span></div>
-            <Progress value={journey.percent} />
-            <ul className="mt-4 space-y-2">{journey.steps.map((s) => (
-              <li key={s.label}><Link href={s.href} className="flex items-center gap-2 text-sm hover:text-brand-600">
-                {s.done ? <CheckCircle2 className="size-4 text-emerald-500" /> : <Circle className="size-4 text-muted" />}<span className={s.done ? "text-muted line-through" : ""}>{s.label}</span></Link></li>))}</ul>
-          </Card>
-
-          <Card title="مجالاتي التخصصية" actions={<Link href="/app/specializations" className="text-sm text-brand-600">استكشف</Link>}>
-            {specs.length === 0 ? <p className="text-sm text-muted">لم تنضم لمجال بعد</p> : (
-              <ul className="space-y-2">{specs.map(({ s, m }) => (
-                <li key={s.id}><Link href={`/app/specializations/${s.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-surface-2">
-                  <span className="grid size-9 place-items-center rounded-lg text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-4" /></span>
-                  <span className="flex-1 text-sm font-medium">{s.name}</span>{m.status !== "active" && <Badge tone="amber">بانتظار الموافقة</Badge>}</Link></li>))}</ul>
-            )}
-          </Card>
-
-          <Card title="الإنجازات والشارات" actions={<Link href="/app/achievements" className="text-sm text-brand-600">الكل</Link>}>
-            {badges.length === 0 ? <p className="text-sm text-muted">شارك في الفعاليات لتحصل على أول شارة!</p> : (
-              <div className="grid grid-cols-3 gap-3">{badges.slice(0, 6).map(({ b }) => (
-                <div key={b.id} className="flex flex-col items-center gap-1 text-center" title={b.description ?? ""}>
-                  <span className="grid size-12 place-items-center rounded-full text-white shadow" style={{ background: b.color }}><DynIcon name={b.icon} className="size-5" /></span>
-                  <span className="text-[11px] font-medium leading-tight">{b.name}</span></div>))}</div>
-            )}
-          </Card>
-        </div>
-      </div>
     </div>
   );
 }

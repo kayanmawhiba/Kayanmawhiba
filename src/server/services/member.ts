@@ -103,3 +103,38 @@ export async function journeyProgress(userId: string) {
   ];
   return { steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100) };
 }
+
+/** أرقام لوحة العضو: الأندية والمجتمعات والمجالات والمشاركات والإنجازات (من البيانات الفعلية) */
+export async function memberCounts(userId: string) {
+  const r = await db.execute<{ clubs: number; communities: number; specs: number; posts: number; badges: number; certs: number; achs: number; projects: number }>(sql`
+    select
+      (select count(*)::int from memberships m join clubs c on c.id=m.club_id where m.user_id=${userId} and m.status='active' and c.kind='club') clubs,
+      (select count(*)::int from memberships m join clubs c on c.id=m.club_id where m.user_id=${userId} and m.status='active' and c.kind='community') communities,
+      (select count(*)::int from specialization_members where user_id=${userId} and status='active') specs,
+      (select count(*)::int from posts where author_id=${userId} and status='published') posts,
+      (select count(*)::int from user_badges where user_id=${userId}) badges,
+      (select count(*)::int from certificates where user_id=${userId}) certs,
+      (select count(*)::int from achievements where user_id=${userId} and status='verified') achs,
+      (select count(*)::int from project_members where user_id=${userId}) projects`);
+  const x = r.rows[0];
+  return { ...x, achievements: x.badges + x.certs + x.achs };
+}
+
+/** ترتيب العضو في لوحة المتصدرين (null إن لم يظهر فيها) */
+export async function myRank(userId: string) {
+  const r = await db.execute<{ rank: number; total: number }>(sql`
+    with t as (select u.id, coalesce(sum(pt.points),0) p from users u join point_transactions pt on pt.user_id=u.id
+      left join member_profiles mp on mp.user_id=u.id where u.status='active' and coalesce(mp.show_in_leaderboard, true) group by u.id)
+    select (select count(*)::int + 1 from t where p > (select p from t where id=${userId})) rank, (select count(*)::int from t) total
+    where exists (select 1 from t where id=${userId})`);
+  return r.rows[0] ?? null;
+}
+
+/** شارات لم يحصل عليها العضو بعد (للتحفيز) */
+export async function nextBadges(userId: string, limit = 3) {
+  const r = await db.execute<{ id: string; name: string; description: string | null; icon: string; color: string }>(sql`
+    select b.id, b.name, b.description, b.icon, b.color from badges b where b.active
+      and not exists (select 1 from user_badges ub where ub.badge_id=b.id and ub.user_id=${userId})
+      and coalesce(b.rule->>'metric','') <> 'manual' order by (b.rule->>'min')::int nulls last limit ${limit}`);
+  return r.rows;
+}

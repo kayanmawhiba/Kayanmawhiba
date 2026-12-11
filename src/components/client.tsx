@@ -63,7 +63,7 @@ export function ThemeToggle() {
   );
 }
 
-export function MobileDrawer({ children, label = "القائمة" }: { children: ReactNode; label?: string }) {
+export function MobileDrawer({ children, label = "القائمة", panelClass = "bg-surface", closeClass = "btn-ghost" }: { children: ReactNode; label?: string; panelClass?: string; closeClass?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -71,8 +71,8 @@ export function MobileDrawer({ children, label = "القائمة" }: { children:
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" onClick={() => setOpen(false)}>
           <div className="absolute inset-0 bg-navy-950/50 backdrop-blur-sm" />
-          <aside className="absolute inset-y-0 right-0 w-72 overflow-y-auto bg-surface p-4 shadow-2xl animate-fade-up" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); else e.stopPropagation(); }}>
-            <button type="button" aria-label="إغلاق" className="btn-ghost mb-2 size-9 !p-0 rounded-full" onClick={() => setOpen(false)}><X className="size-5" /></button>
+          <aside className={cn("absolute inset-y-0 right-0 w-72 overflow-y-auto p-4 shadow-2xl animate-fade-up", panelClass)} onClick={(e) => { if ((e.target as HTMLElement).closest("a")) setOpen(false); else e.stopPropagation(); }}>
+            <button type="button" aria-label="إغلاق" className={cn(closeClass, "mb-2 size-9 !p-0 rounded-full")} onClick={() => setOpen(false)}><X className="size-5" /></button>
             {children}
           </aside>
         </div>
@@ -143,5 +143,24 @@ export function MarkAll({ group, value, label }: { group: string; value: string;
     <button type="button" className="btn-outline btn-sm" onClick={() => {
       document.querySelectorAll<HTMLInputElement>(`input[type="radio"][data-group="${group}"][value="${value}"]`).forEach((r) => (r.checked = true));
     }}>{label}</button>
+  );
+}
+
+/** مفتاح الوضع الليلي/النهاري بشكل كبسولة (واجهة العضو) */
+export function ThemeSwitch() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
+  return (
+    <button type="button" role="switch" aria-checked={dark} aria-label="تبديل الوضع الليلي"
+      className="relative flex h-9 w-[4.5rem] shrink-0 items-center justify-between rounded-full border border-line bg-surface-2 px-2 transition"
+      onClick={() => {
+        const next = !dark; setDark(next);
+        document.documentElement.classList.toggle("dark", next);
+        localStorage.setItem("theme", next ? "dark" : "light");
+      }}>
+      <Sun className={cn("relative z-10 size-4 transition", dark ? "text-muted" : "text-k-orange")} />
+      <Moon className={cn("relative z-10 size-4 transition", dark ? "text-white" : "text-muted")} />
+      <span className={cn("absolute top-1 size-7 rounded-full shadow transition-all duration-300", dark ? "left-1 bg-k-navy" : "left-[calc(100%-2rem)] bg-white")} />
+    </button>
   );
 }
