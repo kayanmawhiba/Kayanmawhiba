@@ -20,6 +20,9 @@ export const SETTING_DEFAULTS = {
   terms_version: "1",
   max_upload_mb: 5,
   contact_email: "info@kayan.org.sa",
+  // نص التذييل المعتمد: {year} = السنة الحالية، {org} = اسم الجمعية
+  footer_text: "جميع الحقوق محفوظة © {year} {org}",
+  footer_note: "",
 } as const;
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
 export type Settings = { -readonly [K in SettingKey]: (typeof SETTING_DEFAULTS)[K] extends boolean ? boolean : (typeof SETTING_DEFAULTS)[K] extends number ? number : string };

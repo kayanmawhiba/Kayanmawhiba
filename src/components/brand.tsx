@@ -21,9 +21,9 @@ export function Logo({ className, light, compact }: { className?: string; light?
 }
 
 /** شعار واجهة العضو: نجمة متعددة الألوان مع اسم النادي بالعربية والإنجليزية */
-export function KayanLogo({ className, compact }: { className?: string; compact?: boolean }) {
+export function KayanLogo({ className, compact, href = "/app" }: { className?: string; compact?: boolean; href?: string }) {
   return (
-    <Link href="/app" className={cn("flex items-center gap-3", className)} aria-label="نادي كيان موهبة — الرئيسية">
+    <Link href={href} className={cn("flex items-center gap-3", className)} aria-label="نادي كيان موهبة — الرئيسية">
       <svg viewBox="0 0 48 48" className="size-11 shrink-0 drop-shadow-[0_4px_12px_rgba(18,184,176,.35)]" aria-hidden>
         <defs>
           <linearGradient id="kstar" x1="0" y1="0" x2="1" y2="1">

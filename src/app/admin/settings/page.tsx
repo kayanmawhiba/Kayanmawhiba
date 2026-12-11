@@ -11,6 +11,7 @@ import { EVENT_STRUCTURE, FIELD_TYPE } from "@/lib/labels";
 export const metadata = { title: "إعدادات النظام" };
 const LABELS: Record<string, [string, string?]> = {
   platform_name: ["اسم المنصة"], org_name: ["اسم الجمعية"], tagline: ["الشعار النصي"], contact_email: ["بريد التواصل"],
+  footer_text: ["نص التذييل المعتمد", "يمكن استخدام {year} للسنة و{org} لاسم الجمعية"], footer_note: ["سطر إضافي في التذييل (اختياري)", "مثل رقم الترخيص أو الجهة المشرفة"],
   registration_open: ["التسجيل في المنصة مفتوح"], require_diagnostic_after_apply: ["توجيه المتقدم للاختبار التشخيصي بعد التسجيل"],
   min_registration_age: ["الحد الأدنى لعمر التسجيل"], guardian_required_under: ["بيانات وموافقة ولي الأمر مطلوبة لمن هم دون", "سنة"],
   minor_age: ["سن القاصر (لأغراض الحماية)"], minor_posts_require_moderation: ["مراجعة مشاركات القاصرين قبل النشر"],
@@ -38,7 +39,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 {typeof def === "boolean" ? <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" name={k} defaultChecked={!!s[k]} className="size-4 accent-brand-600" />{label}</label>
                   : typeof def === "number" ? <Field label={label} hint={suffix}><input type="number" name={k} defaultValue={String(s[k])} className="input" /></Field>
                   : def.length > 80 ? <Field label={label}><textarea name={k} rows={4} defaultValue={String(s[k])} className="input" /></Field>
-                  : <Field label={label}><input name={k} defaultValue={String(s[k])} className="input" /></Field>}
+                  : <Field label={label} hint={suffix}><input name={k} defaultValue={String(s[k])} className="input" /></Field>}
               </div>);
           })}
           <div className="sm:col-span-2"><Submit>حفظ الإعدادات</Submit></div>

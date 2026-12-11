@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SiteFooter } from "./site-footer";
 import { icons, Bell, LogOut, Shield, LayoutGrid } from "lucide-react";
 import { Logo } from "./brand";
 import { Avatar } from "./ui";
@@ -98,6 +99,7 @@ export function Shell({ items, user, unread, switchTo, children, title, spaces, 
           </div>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-8 md:py-8">{children}</main>
+        <SiteFooter />
       </div>
     </div>
   );

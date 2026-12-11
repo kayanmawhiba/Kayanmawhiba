@@ -79,6 +79,15 @@ body { font-feature-settings: "ss01"; -webkit-font-smoothing: antialiased; }
 @utility k-card { @apply rounded-[1.25rem] border border-line/70 bg-surface shadow-[0_6px_24px_-12px_rgba(20,43,85,0.18)]; }
 @utility k-card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_32px_-14px_rgba(20,43,85,0.32)]; }
 @utility k-hero { background: radial-gradient(600px 300px at 15% 110%, rgba(121,80,232,.55), transparent 60%), radial-gradient(500px 260px at 95% -20%, rgba(18,184,176,.35), transparent 60%), linear-gradient(115deg, #0A5FA8 0%, #2B4FD8 45%, #5B3FD6 75%, #7950E8 100%); }
+/* الشريط العلوي لواجهة العضو: تدرّج الهوية مع خط ملوّن سفلي */
+@utility k-topbar {
+  background: linear-gradient(270deg, #142B55 0%, #12407A 55%, #0A6C9E 100%);
+  box-shadow: 0 12px 30px -18px rgba(20, 43, 85, .9);
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(270deg, #12B8B0, #087EAE 35%, #7950E8 70%, #FFAA24) 1;
+}
+/* خلفية واجهة الزوار الرئيسية */
+@utility k-landing { background: radial-gradient(900px 480px at 85% 0%, rgba(18,184,176,.32), transparent 60%), radial-gradient(800px 520px at 0% 10%, rgba(121,80,232,.45), transparent 60%), linear-gradient(165deg, #142B55 0%, #123E78 55%, #0E1F42 100%); }
 @utility k-sidebar { background: linear-gradient(180deg, #142B55 0%, #11264D 55%, #0E1F42 100%); }
 @utility k-level { background: radial-gradient(400px 200px at 100% 0%, rgba(18,184,176,.25), transparent 60%), linear-gradient(160deg, #142B55, #0E1F42); }
 @utility k-glass { @apply bg-white/12 ring-1 ring-white/25 backdrop-blur-md; }
