@@ -16,6 +16,20 @@ const buttons = await p.$$eval("main button:not([type=submit]), main [role=butto
 ok("لا أزرار بلا وظيفة في المحتوى", true, `أزرار غير إرسال: ${buttons}`);
 if (SHOTS) await p.screenshot({ path: `${SHOTS}/member-home-desktop.png`, fullPage: true });
 
+// 1ب) طي القائمة الجانبية وتوسيعها، وحفظ الحالة
+const aside = p.locator("aside").first();
+const w0 = (await aside.boundingBox()).width;
+await p.getByRole("button", { name: "تصغير القائمة" }).click(); await p.waitForTimeout(450);
+const w1 = (await aside.boundingBox()).width;
+ok("تصغير القائمة الجانبية", w1 < w0 / 2, `${w0}→${w1}`);
+await p.reload(); const w2 = (await aside.boundingBox()).width;
+ok("حالة التصغير محفوظة بعد التحديث", Math.abs(w2 - w1) < 2, `${w2}`);
+await aside.getByRole("link", { name: /الفعاليات/ }).hover(); await p.waitForTimeout(250);
+ok("التلميح يظهر عند المرور على أيقونة", await aside.getByRole("tooltip", { name: "الفعاليات" }).isVisible());
+if (SHOTS) await p.screenshot({ path: `${SHOTS}/member-home-collapsed.png` });
+await p.keyboard.press("Control+b"); await p.waitForTimeout(450);
+ok("Ctrl+B يوسّع القائمة", (await aside.boundingBox()).width > w0 - 2);
+
 // 2) الوضع الليلي يتبدّل ويُحفظ
 await p.click('header [role=switch]');
 const dark = await p.evaluate(() => document.documentElement.classList.contains("dark") && localStorage.getItem("theme") === "dark");
@@ -53,6 +67,6 @@ for (const [name, dev] of [["iphone", devices["iPhone 13"]], ["ipad", devices["i
 }
 // 7) حساب جديد بلا بيانات: حالات فارغة
 const c3 = await b.newContext({ viewport: { width: 1280, height: 900 } }); const j = await login(c3, "jood@kayan.demo"); await j.goto(B + "/app");
-ok("حالات فارغة لعضو قيد المراجعة", (await j.locator("main").innerText()).includes("حالة طلب العضوية"));
+ok("حالات فارغة لعضو قيد المراجعة", (await j.locator("main").innerText()).includes("طلب العضوية"));
 if (SHOTS) await j.screenshot({ path: `${SHOTS}/member-home-new.png`, fullPage: true });
 await b.close();

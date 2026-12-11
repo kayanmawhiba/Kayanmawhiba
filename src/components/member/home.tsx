@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { icons, Atom, Bot, CalendarDays, Check, CodeXml, Crown, Lock, Rocket, Shield } from "lucide-react";
+import { icons, ArrowLeft, Atom, Bot, CalendarDays, Check, CodeXml, Crown, Lock, Rocket, Shield } from "lucide-react";
 import { Avatar, DynIcon } from "../ui";
 import { cn, fmtDate } from "@/lib/utils";
 
@@ -35,33 +35,49 @@ export function KEmpty({ text, href, cta, icon = "Sparkles" }: { text: string; h
   );
 }
 
-/* ───────── البطاقة الترحيبية ───────── */
-export type Stage = { key: string; label: string; done: boolean; href: string; hint: string; color: string };
+/* ───────── البطاقة الترحيبية: رحلة البداية وخطوتك التالية ───────── */
+export type JourneyStep = { label: string; done: boolean; href: string };
 
-export function WelcomeHero({ name, avatarUrl, message, stages }: { name: string; avatarUrl: string | null; message: string; stages: Stage[] }) {
+export function WelcomeHero({ name, avatarUrl, steps, percent }: { name: string; avatarUrl: string | null; steps: JourneyStep[]; percent: number }) {
+  const next = steps.find((s) => !s.done);
+  const done = steps.filter((s) => s.done).length;
   return (
-    <section className="k-hero relative overflow-hidden rounded-[1.75rem] text-white shadow-[0_20px_40px_-20px_rgba(43,79,216,.7)]" aria-label="ترحيب">
+    <section className="k-hero relative overflow-hidden rounded-[1.75rem] text-white shadow-[0_20px_40px_-20px_rgba(43,79,216,.7)]" aria-label="ترحيب ورحلة البداية">
       <div className="dots absolute inset-0 opacity-30" />
-      <div className="relative grid min-h-56 items-center gap-6 p-6 md:grid-cols-[1fr_auto] md:p-8">
-        <div>
+      <div className="relative grid items-center gap-6 p-6 md:grid-cols-[1fr_auto] md:p-8">
+        <div className="min-w-0">
           <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">مرحباً {name} ..</h1>
-          <p className="mt-2 text-lg font-medium text-white/90 md:text-xl">{message}</p>
-          <ul className="mt-5 flex flex-wrap gap-2.5">
-            {stages.map((s) => (
-              <li key={s.key}>
-                <Link href={s.href} title={s.hint}
-                  className={cn("inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold transition hover:scale-[1.03]",
-                    s.done ? "text-white shadow-lg" : "bg-white/10 text-white/85 ring-1 ring-white/30 hover:bg-white/20")}
-                  style={s.done ? { background: s.color } : undefined}>
-                  {s.done ? <Check className="size-3.5" /> : <span className="size-2 rounded-full" style={{ background: s.color }} />}
-                  {s.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-2 text-base font-medium text-white/90 md:text-lg">
+            {next ? (done === 0 ? "رحلتك في النادي تبدأ من هنا، خطوة واحدة في كل مرة." : `أنجزت ${done} من ${steps.length} خطوات في رحلة البداية، أحسنت!`) : "أكملت رحلة البداية، والآن وقت الإبداع والمشاركة!"}
+          </p>
+          {next ? (
+            <Link href={next.href} className="mt-5 inline-flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-3 pr-4 text-k-navy shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">
+              <span className="leading-tight"><span className="block text-[11px] font-bold text-k-violet">خطوتك التالية</span><span className="block font-bold">{next.label}</span></span>
+              <span className="grid size-9 place-items-center rounded-xl bg-k-navy text-white"><ArrowLeft className="size-5" /></span>
+            </Link>
+          ) : (
+            <Link href="/app/events" className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-4 py-2.5 font-bold text-k-navy shadow-lg hover:-translate-y-0.5">استكشف الفعاليات القادمة <ArrowLeft className="size-5" /></Link>
+          )}
+          {/* مسار الرحلة: كل خطوة قابلة للنقر */}
+          <ol className="mt-6 flex items-center" aria-label={`رحلة البداية: ${percent}%`}>
+            {steps.map((s, i) => {
+              const isNext = s === next;
+              return (
+                <li key={s.label} className={cn("flex items-center", i < steps.length - 1 && "flex-1")}>
+                  <Link href={s.href} title={s.label} aria-label={`${s.label}: ${s.done ? "مكتملة" : isNext ? "الخطوة التالية" : "لم تبدأ"}`}
+                    className={cn("relative grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold transition hover:scale-110",
+                      s.done ? "bg-k-teal text-white" : isNext ? "bg-white text-k-violet ring-4 ring-white/30" : "bg-white/15 text-white/80 ring-1 ring-white/30")}>
+                    {s.done ? <Check className="size-4" /> : i + 1}
+                    {isNext && <span className="absolute inset-0 animate-ping rounded-full bg-white/40" aria-hidden />}
+                  </Link>
+                  {i < steps.length - 1 && <span className={cn("mx-1 h-1 flex-1 rounded-full", s.done ? "bg-k-teal" : "bg-white/20")} />}
+                </li>
+              );
+            })}
+          </ol>
         </div>
         {/* رسم تعبيري: العضو محاطاً برموز التقنية والابتكار */}
-        <div className="relative hidden h-48 w-80 md:block" aria-hidden>
+        <div className="relative hidden h-48 w-72 xl:block" aria-hidden>
           <div className="absolute left-1/2 top-1/2 size-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/10 ring-1 ring-white/20" />
           <div className="absolute left-1/2 top-1/2 size-60 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/20" />
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
@@ -69,7 +85,7 @@ export function WelcomeHero({ name, avatarUrl, message, stages }: { name: string
           </div>
           <span className="k-glass k-icon animate-float absolute left-2 top-2 size-14 text-white"><CodeXml className="size-7" /></span>
           <span className="k-glass k-icon animate-float absolute bottom-1 left-6 size-14 text-white" style={{ animationDelay: "1.2s" }}><Atom className="size-7" /></span>
-          <span className="k-glass k-icon animate-float absolute -left-6 top-1/2 size-12 -translate-y-1/2 text-white" style={{ animationDelay: ".6s" }}><Bot className="size-6" /></span>
+          <span className="k-glass k-icon animate-float absolute -left-4 top-1/2 size-12 -translate-y-1/2 text-white" style={{ animationDelay: ".6s" }}><Bot className="size-6" /></span>
           <span className="animate-float absolute -top-2 right-6 grid size-14 place-items-center rounded-full bg-gradient-to-br from-k-orange to-[#FF7A45] text-white shadow-lg" style={{ animationDelay: "1.8s" }}><Rocket className="size-7" /></span>
         </div>
       </div>
@@ -108,19 +124,6 @@ export function LevelCard({ points, level, next, progress }: { points: number; l
   );
 }
 
-/* ───────── بطاقة إحصائية ───────── */
-export function StatTile({ value, label, icon, color, href }: { value: number; label: string; icon: keyof typeof icons; color: string; href: string }) {
-  const I = icons[icon];
-  return (
-    <Link href={href} className="k-card k-card-hover flex items-center justify-between gap-3 px-5 py-4">
-      <span className="k-icon size-14 rounded-full" style={{ background: `${color}1A`, color }}><I className="size-7" /></span>
-      <span className="text-center">
-        <span className="block text-3xl font-extrabold tabular-nums leading-none">{value}</span>
-        <span className="mt-1 block text-sm text-muted">{label}</span>
-      </span>
-    </Link>
-  );
-}
 
 /* ───────── بطاقة فعالية مصورة ───────── */
 export function EventCoverCard({ id, title, startAt, cover, typeName, typeIcon, color, reg }: {
@@ -189,43 +192,3 @@ export function BadgeHex({ name, icon, color, locked, hint }: { name: string; ic
   );
 }
 
-/* ───────── رحلتي في النادي (جبال وأعلام) ───────── */
-export function JourneyMountain({ steps }: { steps: { label: string; done: boolean; href: string }[] }) {
-  // نقاط على المسار من القاعدة إلى القمة
-  const pts = [[40, 178], [120, 150], [205, 160], [285, 112], [375, 98], [470, 40]];
-  const nextIdx = steps.findIndex((s) => !s.done);
-  const doneCount = steps.filter((s) => s.done).length;
-  return (
-    <div>
-      <svg viewBox="0 0 560 210" className="w-full" role="img" aria-label={`رحلتي في النادي: أنجزت ${doneCount} من ${steps.length} مراحل`}>
-        <defs>
-          <linearGradient id="mback" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B7A6F5" /><stop offset="1" stopColor="#7950E8" stopOpacity=".55" /></linearGradient>
-          <linearGradient id="mfront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7FB6E8" /><stop offset="1" stopColor="#2B4FD8" stopOpacity=".85" /></linearGradient>
-          <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-        </defs>
-        <path d="M0 210 L120 95 L190 135 L300 55 L360 90 L470 20 L560 110 L560 210 Z" fill="url(#mback)" opacity=".7" />
-        <path d="M0 210 L90 140 L170 175 L290 95 L380 130 L470 40 L560 150 L560 210 Z" fill="url(#mfront)" />
-        <path d="M470 40 L448 62 L460 58 L470 66 L481 57 L494 64 Z" fill="url(#snow)" />
-        <path d={`M ${pts.map((p) => p.join(" ")).join(" L ")}`} fill="none" stroke="#fff" strokeWidth="2.5" strokeDasharray="6 7" strokeLinecap="round" opacity=".9" />
-        {steps.slice(0, pts.length).map((s, i) => {
-          const [x, y] = pts[i];
-          const color = s.done ? "#FFAA24" : i === nextIdx ? "#7950E8" : "#ffffff";
-          return (
-            <a key={s.label} href={s.href} aria-label={`${s.label}: ${s.done ? "مكتملة" : i === nextIdx ? "المرحلة التالية" : "لم تبدأ"}`}>
-              <title>{`${s.label}${s.done ? " ✓" : ""}`}</title>
-              <circle cx={x} cy={y} r="5" fill="#fff" stroke={color} strokeWidth="2.5" />
-              <line x1={x} y1={y - 4} x2={x} y2={y - 30} stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-              <path d={`M ${x} ${y - 30} L ${x + 20} ${y - 24} L ${x} ${y - 17} Z`} fill={color} opacity={s.done || i === nextIdx ? 1 : 0.55}>
-                {i === nextIdx && <animate attributeName="opacity" values="1;.45;1" dur="1.8s" repeatCount="indefinite" />}
-              </path>
-            </a>
-          );
-        })}
-      </svg>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="text-muted">أنجزت <b className="text-ink">{doneCount}</b> من {steps.length} مراحل</span>
-        {nextIdx >= 0 ? <Link href={steps[nextIdx].href} className="font-semibold text-k-violet hover:underline">التالي: {steps[nextIdx].label}</Link> : <span className="font-semibold text-emerald-600">وصلت إلى القمة 🎉</span>}
-      </div>
-    </div>
-  );
-}

@@ -104,22 +104,6 @@ export async function journeyProgress(userId: string) {
   return { steps, percent: Math.round((steps.filter((s) => s.done).length / steps.length) * 100) };
 }
 
-/** أرقام لوحة العضو: الأندية والمجتمعات والمجالات والمشاركات والإنجازات (من البيانات الفعلية) */
-export async function memberCounts(userId: string) {
-  const r = await db.execute<{ clubs: number; communities: number; specs: number; posts: number; badges: number; certs: number; achs: number; projects: number }>(sql`
-    select
-      (select count(*)::int from memberships m join clubs c on c.id=m.club_id where m.user_id=${userId} and m.status='active' and c.kind='club') clubs,
-      (select count(*)::int from memberships m join clubs c on c.id=m.club_id where m.user_id=${userId} and m.status='active' and c.kind='community') communities,
-      (select count(*)::int from specialization_members where user_id=${userId} and status='active') specs,
-      (select count(*)::int from posts where author_id=${userId} and status='published') posts,
-      (select count(*)::int from user_badges where user_id=${userId}) badges,
-      (select count(*)::int from certificates where user_id=${userId}) certs,
-      (select count(*)::int from achievements where user_id=${userId} and status='verified') achs,
-      (select count(*)::int from project_members where user_id=${userId}) projects`);
-  const x = r.rows[0];
-  return { ...x, achievements: x.badges + x.certs + x.achs };
-}
-
 /** ترتيب العضو في لوحة المتصدرين (null إن لم يظهر فيها) */
 export async function myRank(userId: string) {
   const r = await db.execute<{ rank: number; total: number }>(sql`

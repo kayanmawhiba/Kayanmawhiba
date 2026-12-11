@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { and, eq, inArray } from "drizzle-orm";
-import { CheckCircle2, Circle, ClipboardCheck, Mail, Megaphone, Sparkles } from "lucide-react";
+import { ClipboardCheck, FileUp, Mail, Megaphone, PartyPopper, Sparkles } from "lucide-react";
 import { requireUser } from "@/server/auth";
 import { db, schema } from "@/server/db";
 import { Badge, DynIcon } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { respondGroupInvite } from "@/app/actions/member";
-import { myGroups, mySpecializations, upcomingEventsFor, pendingTasks, latestAnnouncements, myBadges, latestApplication, latestDiagnostic, journeyProgress, memberCounts, myRank, nextBadges } from "@/server/services/member";
+import { myGroups, mySpecializations, upcomingEventsFor, pendingTasks, latestAnnouncements, myBadges, latestApplication, latestDiagnostic, journeyProgress, myRank, nextBadges } from "@/server/services/member";
 import { totalPoints, levelInfo, leaderboard } from "@/server/services/gamification";
 import { getSettings } from "@/server/services/settings";
-import { KSection, KEmpty, WelcomeHero, LevelCard, StatTile, EventCoverCard, Podium, BadgeHex, JourneyMountain, type Stage } from "@/components/member/home";
+import { KSection, KEmpty, WelcomeHero, LevelCard, EventCoverCard, Podium, BadgeHex } from "@/components/member/home";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
 import { REG_STATUS } from "@/lib/labels";
 
@@ -18,80 +18,83 @@ export const metadata = { title: "الرئيسية" };
 export default async function MemberHome({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const user = await requireUser();
   const { welcome } = await searchParams;
-  const [specs, groups, events, tasks, ann, badges, app, diag, journey, points, counts, rank, locked, settings] = await Promise.all([
+  const [specs, groups, events, tasks, ann, badges, app, diag, journey, points, rank, locked, settings] = await Promise.all([
     mySpecializations(user.id), myGroups(user.id), upcomingEventsFor(user.id, 3), pendingTasks(user.id), latestAnnouncements(user.id, 3),
     myBadges(user.id), latestApplication(user.id), latestDiagnostic(user.id), journeyProgress(user.id), totalPoints(user.id),
-    memberCounts(user.id), myRank(user.id), nextBadges(user.id, 3), getSettings(),
+    myRank(user.id), nextBadges(user.id, 3), getSettings(),
   ]);
   const [level, top] = await Promise.all([levelInfo(points), settings.leaderboard_enabled ? leaderboard(3) : Promise.resolve([])]);
   const regs = events.length ? await db.select().from(schema.registrations).where(and(eq(schema.registrations.userId, user.id), inArray(schema.registrations.eventId, events.map((e) => e.e.id)))) : [];
   const invites = groups.filter((g) => g.gm.status === "invited");
   const firstName = user.fullName.split(" ")[0];
-  const attended = journey.steps[5]?.done;
-
-  const stages: Stage[] = [
-    { key: "discover", label: "اكتشف", done: !!diag, href: "/app/diagnostic", hint: diag ? "أكملت اكتشاف ميولك" : "أكمل الاختبار التشخيصي لاكتشاف ميولك", color: "#12B8B0" },
-    { key: "learn", label: "تعلّم", done: !!attended, href: "/app/events", hint: attended ? "حضرت فعاليات النادي" : "احضر أول فعالية", color: "#087EAE" },
-    { key: "share", label: "شارك", done: counts.posts > 0, href: "/app/posts", hint: counts.posts ? `نشرت ${counts.posts} مشاركة` : "انشر أول مشاركة في مجتمعك", color: "#7950E8" },
-    { key: "create", label: "أبدع", done: counts.projects > 0, href: "/app/posts?tab=projects", hint: counts.projects ? "لديك مشروعات" : "ابدأ مشروعك الأول", color: "#FFAA24" },
-  ];
-  const message = !diag ? "ابدأ رحلتك باكتشاف ميولك واهتماماتك" : stages.every((s) => s.done) ? "أنت تصنع أثراً، واصل الإبداع!" : "رحلتك لاكتشاف مواهبك مستمرة";
-
-  // تحدياتي الحالية: التكليفات المطلوبة أولاً ثم مراحل الرحلة
-  const challenges = [
-    ...tasks.map((t) => ({ key: t.component_id, label: `تسليم تكليف: ${t.title}`, done: false, href: `/app/events/${t.event_id}#c-${t.component_id}` })),
-    ...journey.steps.map((s) => ({ key: s.label, label: s.label, done: s.done, href: s.href })),
-  ];
-  const shown = [...challenges.filter((c) => !c.done), ...challenges.filter((c) => c.done)].slice(0, 5);
-  const challengePct = Math.round((challenges.filter((c) => c.done).length / Math.max(1, challenges.length)) * 100);
+  const appPending = app && app.s.outcome !== "accept";
+  const todoCount = (appPending ? 1 : 0) + invites.length + tasks.length;
   const recs = (diag?.recommendations ?? []).filter((r) => r.type === "specialization").slice(0, 4);
 
   return (
     <div className="space-y-6">
       {welcome && <div className="k-card flex items-center gap-3 border-emerald-300 bg-emerald-50 p-4 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200"><Sparkles className="size-5" />أهلاً بك في نادي كيان موهبة! تم استلام طلبك، وسنوافيك بالتحديثات عبر الإشعارات.</div>}
 
-      {/* الصف الأول: المستوى + الترحيب */}
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,23rem)_1fr]">
+      {/* الترحيب ورحلة البداية + المستوى */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,22rem)_1fr]">
         <LevelCard points={points} level={level.current?.name ?? null} next={level.next ? { name: level.next.name, minPoints: level.next.minPoints } : null} progress={level.progress} />
-        <div className="order-first xl:order-none"><WelcomeHero name={firstName} avatarUrl={user.avatarUrl} message={message} stages={stages} /></div>
+        <div className="order-first xl:order-none"><WelcomeHero name={firstName} avatarUrl={user.avatarUrl} steps={journey.steps} percent={journey.percent} /></div>
       </div>
 
-      {/* تنبيهات تحتاج تصرفاً */}
-      {(app && app.s.outcome !== "accept") || invites.length ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {app && app.s.outcome !== "accept" && (
-            <Link href="/app/application" className="k-card k-card-hover flex items-center gap-4 p-4">
-              <span className="k-icon size-12 bg-k-blue/10 text-k-blue"><ClipboardCheck className="size-6" /></span>
-              <div className="min-w-0 flex-1"><div className="text-sm text-muted">حالة طلب العضوية</div>
-                <div className="flex flex-wrap items-center gap-2"><Badge color={app.s.color}>{app.s.name}</Badge><span className="text-xs text-muted">قُدّم في {fmtDate(app.a.createdAt)}</span></div>
-                {app.a.decisionReason && <p className="mt-1 line-clamp-1 text-sm">{app.a.decisionReason}</p>}</div>
-            </Link>
-          )}
-          {invites.map(({ g }) => (
-            <div key={g.id} className="k-card flex flex-wrap items-center gap-3 border-k-violet/30 p-4">
-              <span className="k-icon size-12 bg-k-violet/10 text-k-violet"><Mail className="size-6" /></span>
-              <div className="min-w-0 flex-1"><div className="text-sm text-muted">دعوة جديدة</div><div className="font-semibold">الانضمام إلى «{g.name}»</div></div>
-              <div className="flex gap-2">
-                <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="accept" /><Submit className="btn btn-sm bg-k-violet text-white hover:brightness-110" pendingText="...">قبول</Submit></ActionForm>
-                <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="decline" /><Submit className="btn-outline btn-sm" pendingText="...">اعتذار</Submit></ActionForm>
-              </div>
+      {/* ما يحتاج تصرفك + الفعاليات القادمة */}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+        <KSection title="مطلوب منك الآن" icon="BellRing" iconColor="text-k-orange">
+          {todoCount === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 py-6 text-center">
+              <span className="k-icon size-12 bg-emerald-500/10 text-emerald-600"><PartyPopper className="size-6" /></span>
+              <p className="font-semibold">لا شيء ينتظرك الآن</p>
+              <p className="text-sm text-muted">ستظهر هنا الدعوات والتكليفات وكل ما يحتاج ردك.</p>
             </div>
-          ))}
-        </div>
-      ) : null}
+          ) : (
+            <ul className="space-y-3">
+              {appPending && (
+                <li><Link href="/app/application" className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3 hover:bg-k-blue/5">
+                  <span className="k-icon size-10 bg-k-blue/10 text-k-blue"><ClipboardCheck className="size-5" /></span>
+                  <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">طلب العضوية</span>
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted"><Badge color={app.s.color}>{app.s.name}</Badge>قُدّم في {fmtDate(app.a.createdAt)}</span></span>
+                </Link></li>
+              )}
+              {invites.map(({ g }) => (
+                <li key={g.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-k-violet/5 p-3 ring-1 ring-k-violet/20">
+                  <span className="k-icon size-10 bg-k-violet/10 text-k-violet"><Mail className="size-5" /></span>
+                  <span className="min-w-0 flex-1 text-sm"><span className="block text-xs text-muted">دعوة للانضمام إلى</span><span className="font-semibold">{g.name}</span></span>
+                  <span className="flex gap-2">
+                    <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="accept" /><Submit className="btn btn-sm bg-k-violet text-white hover:brightness-110" pendingText="...">قبول</Submit></ActionForm>
+                    <ActionForm action={respondGroupInvite} inlineMsg={false}><input type="hidden" name="groupId" value={g.id} /><input type="hidden" name="decision" value="decline" /><Submit className="btn-outline btn-sm" pendingText="...">اعتذار</Submit></ActionForm>
+                  </span>
+                </li>
+              ))}
+              {tasks.slice(0, 4).map((t) => (
+                <li key={t.component_id}><Link href={`/app/events/${t.event_id}#c-${t.component_id}`} className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3 hover:bg-k-orange/5">
+                  <span className="k-icon size-10 bg-k-orange/15 text-[#B86E00]"><FileUp className="size-5" /></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">سلّم تكليف «{t.title}»</span><span className="block truncate text-xs text-muted">{t.event_title}</span></span>
+                </Link></li>
+              ))}
+              {tasks.length > 4 && <li><Link href="/app/posts?tab=tasks" className="text-sm font-semibold text-k-blue">وبقية التكليفات ({tasks.length - 4})</Link></li>}
+            </ul>
+          )}
+        </KSection>
 
-      {/* الإحصاءات */}
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <StatTile value={counts.clubs} label="أندية" icon="Flag" color="#FF7A45" href="/app/clubs" />
-        <StatTile value={counts.specs} label="مجالات" icon="LayoutGrid" color="#12B8B0" href="/app/specializations" />
-        <StatTile value={counts.communities} label="مجتمعات" icon="Users" color="#087EAE" href="/app/clubs" />
-        <StatTile value={counts.posts} label="مشاركة" icon="Layers" color="#7950E8" href="/app/posts" />
-        <div className="col-span-2 md:col-span-1"><StatTile value={counts.achievements} label="إنجازات" icon="Trophy" color="#FFAA24" href="/app/achievements" /></div>
+        <KSection title="الفعاليات القادمة" icon="CalendarDays" action={{ href: "/app/events", label: "كل الفعاليات" }}>
+          {events.length === 0 ? <KEmpty text="لا توجد فعاليات قادمة موجهة لأنديتك ومجالاتك حالياً" href="/app/events" cta="تصفح الفعاليات" icon="CalendarDays" /> : (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {events.map(({ e, t }) => {
+                const r = regs.find((x) => x.eventId === e.id && x.status !== "cancelled" && x.status !== "rejected");
+                return <EventCoverCard key={e.id} id={e.id} title={e.title} startAt={e.startAt} cover={e.coverUrl} typeName={t?.name ?? null} typeIcon={t?.icon ?? null} color={t?.color ?? "#087EAE"} reg={r ? REG_STATUS[r.status] : undefined} />;
+              })}
+            </div>
+          )}
+        </KSection>
       </div>
 
-      {/* الصف الثالث */}
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[1fr_1.55fr_1fr]">
-        <KSection title="مجالات التخصص" icon="Compass" action={{ href: "/app/specializations", label: "استكشف" }}>
+      {/* مجالاتي + الإنجازات + المتصدرون */}
+      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <KSection title="مجالاتي" icon="Compass" action={{ href: "/app/specializations", label: specs.length ? "إدارة" : "استكشف" }}>
           {specs.length > 0 ? (
             <ul className="space-y-2.5">
               {specs.map(({ s, m }) => (
@@ -115,44 +118,6 @@ export default async function MemberHome({ searchParams }: { searchParams: Promi
           ) : <KEmpty text="لم تنضم إلى مجال تخصصي بعد" href="/app/specializations" cta="استكشف المجالات" icon="Shapes" />}
         </KSection>
 
-        <KSection title="الفعاليات القادمة" icon="CalendarDays" action={{ href: "/app/events", label: "عرض الكل" }} className="lg:col-span-2 xl:col-span-1">
-          {events.length === 0 ? <KEmpty text="لا توجد فعاليات قادمة موجهة لأنديتك ومجالاتك حالياً" href="/app/events" cta="تصفح الفعاليات" icon="CalendarDays" /> : (
-            <div className="grid gap-3 sm:grid-cols-3">
-              {events.map(({ e, t }) => {
-                const r = regs.find((x) => x.eventId === e.id && x.status !== "cancelled" && x.status !== "rejected");
-                return <EventCoverCard key={e.id} id={e.id} title={e.title} startAt={e.startAt} cover={e.coverUrl} typeName={t?.name ?? null} typeIcon={t?.icon ?? null} color={t?.color ?? "#087EAE"} reg={r ? REG_STATUS[r.status] : undefined} />;
-              })}
-            </div>
-          )}
-        </KSection>
-
-        <KSection title="تحدياتي الحالية" icon="Target" iconColor="text-k-violet">
-          <ul className="divide-y divide-line">
-            {shown.map((c) => (
-              <li key={c.key}>
-                <Link href={c.href} className="flex items-center gap-3 py-2.5 text-sm hover:text-k-blue">
-                  {c.done ? <CheckCircle2 className="size-6 shrink-0 fill-emerald-500 text-white" /> : <Circle className="size-6 shrink-0 text-line" strokeWidth={2.2} />}
-                  <span className={c.done ? "text-muted" : "font-medium"}>{c.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4">
-            <div className="text-xs text-muted">نسبة الإنجاز</div>
-            <div className="mt-1.5 flex items-center gap-3">
-              <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-gradient-to-l from-k-teal to-emerald-500" style={{ width: `${challengePct}%` }} /></div>
-              <span className="text-2xl font-extrabold tabular-nums text-k-teal">{challengePct}%</span>
-            </div>
-          </div>
-        </KSection>
-      </div>
-
-      {/* الصف الرابع */}
-      <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-[1.55fr_1.15fr_1fr]">
-        <KSection title="رحلتي في النادي" icon="ChartNoAxesCombined" className="lg:col-span-2 xl:col-span-1" bodyClass="pt-2">
-          <JourneyMountain steps={journey.steps} />
-        </KSection>
-
         <KSection title="آخر الإنجازات" icon="Award" iconColor="text-k-violet" action={{ href: "/app/achievements", label: "الكل" }}>
           {badges.length + locked.length === 0 ? <KEmpty text="شارك في الفعاليات لتحصل على أول شارة" icon="Award" /> : (
             <div className="grid grid-cols-3 gap-3">
@@ -162,7 +127,7 @@ export default async function MemberHome({ searchParams }: { searchParams: Promi
           )}
         </KSection>
 
-        <KSection title="لوحة المتصدرين" icon="Crown" iconColor="text-k-orange" action={settings.leaderboard_enabled ? { href: "/app/achievements?tab=board", label: "عرض اللوحة" } : undefined}>
+        <KSection title="لوحة المتصدرين" icon="Crown" iconColor="text-k-orange" action={settings.leaderboard_enabled ? { href: "/app/achievements?tab=board", label: "عرض اللوحة" } : undefined} className="lg:col-span-2 xl:col-span-1">
           {settings.leaderboard_enabled ? (
             <>
               <Podium top={top} meId={user.id} />
@@ -172,7 +137,6 @@ export default async function MemberHome({ searchParams }: { searchParams: Promi
         </KSection>
       </div>
 
-      {/* آخر الإعلانات */}
       {ann.length > 0 && (
         <KSection title="آخر الإعلانات" icon="Megaphone" iconColor="text-k-orange">
           <ul className="grid gap-3 md:grid-cols-3">
