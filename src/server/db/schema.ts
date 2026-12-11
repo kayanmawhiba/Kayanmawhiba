@@ -62,6 +62,8 @@ export const memberProfiles = pgTable("member_profiles", {
   goals: text("goals"),
   extra: jsonb("extra").$type<Record<string, unknown>>().notNull().default({}),
   showInLeaderboard: boolean("show_in_leaderboard").notNull().default(true),
+  /** نوع العضوية (التصنيف): gifted = موهوب، promising = واعد بالموهبة، null = لم يُصنَّف بعد */
+  classification: varchar("classification", { length: 20 }),
   updatedAt: updatedAt(),
 });
 
@@ -144,6 +146,10 @@ export const memberInterests = pgTable("member_interests", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   interestId: uuid("interest_id").notNull().references(() => interests.id, { onDelete: "cascade" }),
   kind: varchar("kind", { length: 20 }).notNull().default("interest"), // interest | explore
+  /** مصدر الاهتمام: self = أضافه العضو، diagnostic = اكتُشف من التشخيص، application = من طلب الانضمام */
+  source: varchar("source", { length: 20 }).notNull().default("self"),
+  /** مستوى الاهتمام 1–5 (اختياري) */
+  level: integer("level"),
 }, (t) => [primaryKey({ columns: [t.userId, t.interestId, t.kind] })]);
 
 export const ageGroups = pgTable("age_groups", {
@@ -176,6 +182,11 @@ export const formFields = pgTable("form_fields", {
 export const clubs = pgTable("clubs", {
   id: id(),
   kind: varchar("kind", { length: 20 }).notNull().default("club"), // community | club
+  /** دور المجتمع في هيكل النادي: gifted = مجتمع الموهوبين، promising = مجتمع الواعدين، null = مجتمع إضافي */
+  tier: varchar("tier", { length: 20 }),
+  /** هل يحتوي المجتمع على مجموعات اهتمام يمكن الانضمام إليها */
+  interestGroupsEnabled: boolean("interest_groups_enabled").notNull().default(false),
+  vision: text("vision"),
   slug: varchar("slug", { length: 120 }).notNull().unique(),
   name: varchar("name", { length: 200 }).notNull(),
   logoUrl: text("logo_url"),
@@ -222,7 +233,23 @@ export const memberships = pgTable("memberships", {
   joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
   applicationId: uuid("application_id"),
   notes: text("notes"),
+  /** تاريخ انتهاء العضوية إن كانت السياسة تتطلب التجديد */
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("memberships_uq").on(t.userId, t.clubId), index("memberships_club_idx").on(t.clubId)]);
+
+/** سجل تاريخي لتغييرات العضوية والتصنيف (قرارات إدارية موثقة) */
+export const membershipChanges = pgTable("membership_changes", {
+  id: id(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  action: varchar("action", { length: 30 }).notNull(), // transfer | classify | suspend | reactivate | end | renew | join
+  fromClubId: uuid("from_club_id").references(() => clubs.id, { onDelete: "set null" }),
+  toClubId: uuid("to_club_id").references(() => clubs.id, { onDelete: "set null" }),
+  fromClassification: varchar("from_classification", { length: 20 }),
+  toClassification: varchar("to_classification", { length: 20 }),
+  reason: text("reason"),
+  decidedBy: uuid("decided_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+}, (t) => [index("membership_changes_user_idx").on(t.userId)]);
 
 // ───────────────────────────── طلبات العضوية ─────────────────────────────
 export const applicationStatuses = pgTable("application_statuses", {
@@ -346,7 +373,54 @@ export const specializationMembers = pgTable("specialization_members", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   status: varchar("status", { length: 20 }).notNull().default("active"), // active | pending | ended
   joinedAt: timestamp("joined_at", { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [uniqueIndex("spec_members_uq").on(t.specializationId, t.userId)]);
+  /** المجموعة الرئيسية للعضو (واحدة على الأكثر لكل عضو) */
+  isPrimary: boolean("is_primary").notNull().default(false),
+}, (t) => [uniqueIndex("spec_members_uq").on(t.specializationId, t.userId),
+  uniqueIndex("spec_members_primary_uq").on(t.userId).where(sql`${t.isPrimary}`)]);
+
+/** فريق إشراف مجموعة الاهتمام (إضافة إلى المشرف الرئيسي) */
+export const specializationStaff = pgTable("specialization_staff", {
+  specializationId: uuid("specialization_id").notNull().references(() => specializations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: varchar("role", { length: 30 }).notNull().default("assistant"), // assistant | mentor | coordinator
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.specializationId, t.userId] })]);
+
+/** خطة مجموعة الاهتمام */
+export const groupPlans = pgTable("group_plans", {
+  id: id(),
+  specializationId: uuid("specialization_id").notNull().references(() => specializations.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 250 }).notNull(),
+  goal: text("goal"),
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  status: varchar("status", { length: 20 }).notNull().default("active"), // draft | active | completed
+  visibleToMembers: boolean("visible_to_members").notNull().default(true),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("group_plans_spec_idx").on(t.specializationId)]);
+
+/** بنود الخطة: مبادرات، وأنشطة ومشروعات ومخرجات تحتها */
+export const planItems = pgTable("plan_items", {
+  id: id(),
+  planId: uuid("plan_id").notNull().references(() => groupPlans.id, { onDelete: "cascade" }),
+  parentId: uuid("parent_id"),
+  kind: varchar("kind", { length: 20 }).notNull().default("activity"), // initiative | activity | project | output | milestone
+  title: varchar("title", { length: 250 }).notNull(),
+  description: text("description"),
+  ownerUserId: uuid("owner_user_id").references(() => users.id, { onDelete: "set null" }),
+  startDate: date("start_date"),
+  endDate: date("end_date"),
+  kpi: text("kpi"),
+  status: varchar("status", { length: 20 }).notNull().default("planned"), // planned | in_progress | done | blocked
+  progress: integer("progress").notNull().default(0),
+  eventId: uuid("event_id").references(() => events.id, { onDelete: "set null" }),
+  projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [index("plan_items_plan_idx").on(t.planId)]);
 
 export const groups = pgTable("groups", {
   id: id(),

@@ -12,7 +12,7 @@ export const metadata = { title: "البحث" };
 
 type Hit = { href: string; title: string; sub?: string | null; icon: keyof typeof icons; color: string };
 const KINDS = [
-  { key: "all", label: "الكل" }, { key: "events", label: "الفعاليات" }, { key: "clubs", label: "الأندية والمجتمعات" },
+  { key: "all", label: "الكل" }, { key: "events", label: "الفعاليات" }, { key: "clubs", label: "المجتمعات" },
   { key: "specs", label: "المجالات" }, { key: "groups", label: "مجموعاتي" }, { key: "library", label: "المكتبة" },
 ] as const;
 
@@ -43,8 +43,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     ]);
     sections.push(
       { key: "events", title: "الفعاليات", hits: events.filter(({ e, t }) => match(e.title, e.summary, e.description, t?.name)).map(({ e, t }) => ({ href: `/app/events/${e.id}`, title: e.title, sub: `${t?.name ?? "فعالية"} · ${fmtDateTime(e.startAt)}`, icon: (t?.icon as keyof typeof icons) ?? "CalendarDays", color: t?.color ?? "#087EAE" })) },
-      { key: "clubs", title: "الأندية والمجتمعات", hits: clubs.filter((c) => match(c.name, c.description)).map((c) => ({ href: "/app/clubs", title: c.name, sub: c.description, icon: "Building", color: c.color ?? "#142B55" })) },
-      { key: "specs", title: "المجالات التخصصية", hits: specs.filter(({ s }) => match(s.name, s.description)).map(({ s, club }) => ({ href: `/app/specializations/${s.id}`, title: s.name, sub: club, icon: (s.icon as keyof typeof icons) ?? "Shapes", color: s.color ?? "#12B8B0" })) },
+      { key: "clubs", title: "المجتمعات", hits: clubs.filter((c) => match(c.name, c.description)).map((c) => ({ href: `/app/communities/${c.id}`, title: c.name, sub: c.description, icon: "Building", color: c.color ?? "#142B55" })) },
+      { key: "specs", title: "مجموعات الاهتمام", hits: specs.filter(({ s }) => match(s.name, s.description)).map(({ s, club }) => ({ href: `/app/specializations/${s.id}`, title: s.name, sub: club, icon: (s.icon as keyof typeof icons) ?? "Shapes", color: s.color ?? "#12B8B0" })) },
       { key: "groups", title: "مجموعاتي", hits: groups.filter(({ g }) => match(g.name, g.description)).map(({ g, gm }) => ({ href: gm.status === "invited" ? "/app/notifications?tab=invites" : `/app/groups/${g.id}`, title: g.name, sub: gm.status === "invited" ? "دعوة بانتظار ردك" : g.description, icon: "Users", color: "#7950E8" })) },
       { key: "library", title: "المكتبة", hits: lib.filter((i) => match(i.title, i.description)).map((i) => ({ href: i.url ?? `/app/library?q=${encodeURIComponent(i.title)}`, title: i.title, sub: i.description, icon: "BookOpen", color: "#FFAA24" })) },
     );

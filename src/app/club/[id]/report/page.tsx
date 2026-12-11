@@ -26,7 +26,7 @@ export default async function ClubReport({ params, searchParams }: { params: Pro
     <div>
       <PageHeader title={`تقرير ${club.name}`} subtitle={`الفترة من ${fmtDate(f.from)} إلى ${fmtDate(f.to)}`} />
       <form className="card mb-6 flex flex-wrap items-end gap-3 p-4">
-        <label className="min-w-44 flex-1"><span className="label text-xs">المجال التخصصي</span>
+        <label className="min-w-44 flex-1"><span className="label text-xs">مجموعة الاهتمام</span>
           <select name="spec" defaultValue={sp.spec ?? ""} className="input"><option value="">كل النادي</option>{specs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label><span className="label text-xs">الفترة</span>
           <select name="range" defaultValue={sp.range ?? "90"} className="input"><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option><option value="365">آخر سنة</option></select></label>
@@ -46,7 +46,7 @@ export default async function ClubReport({ params, searchParams }: { params: Pro
         <Card title="الفعاليات حسب النوع"><BarsChart data={d.byType} label="فعاليات" horizontal color="#0E9FB0" /></Card>
         <Card title="الأعضاء حسب الجنس"><BarsChart data={d.byGender} label="أعضاء" color="#12305A" /></Card>
       </div>
-      <Card title="المجالات التخصصية" className="mt-6" bodyClass="p-0">
+      <Card title="مجموعات الاهتمام" className="mt-6" bodyClass="p-0">
         <TableWrap><table className="table"><thead><tr><th>المجال</th><th>المشرف</th><th>الأعضاء</th><th>طلبات معلّقة</th><th>المجموعات</th><th>فعاليات (30 يوماً)</th><th>مشاركات (30 يوماً)</th></tr></thead>
           <tbody>{specStats.map((s) => <tr key={s.id}><td className="font-medium">{s.name}</td><td className="text-xs">{s.supervisor ?? "—"}</td><td className="tabular-nums">{s.members}</td><td className="tabular-nums">{s.pending}</td><td className="tabular-nums">{s.groups}</td><td className="tabular-nums">{s.events30}</td><td className="tabular-nums">{s.posts30}</td></tr>)}</tbody>
         </table></TableWrap>

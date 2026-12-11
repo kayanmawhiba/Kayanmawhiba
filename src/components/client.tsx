@@ -39,10 +39,10 @@ export function FormMessage({ state }: { state: ActionState }) {
   );
 }
 
-export function Submit({ children, className = "btn-primary", pendingText = "جارٍ الحفظ...", name, value }: { children: ReactNode; className?: string; pendingText?: string; name?: string; value?: string }) {
+export function Submit({ children, className = "btn-primary", pendingText = "جارٍ الحفظ...", name, value, style }: { children: ReactNode; className?: string; pendingText?: string; name?: string; value?: string; style?: React.CSSProperties }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" name={name} value={value} disabled={pending} className={className} aria-busy={pending}>
+    <button type="submit" name={name} value={value} disabled={pending} className={className} style={style} aria-busy={pending}>
       {pending ? <><Loader2 className="size-4 animate-spin" />{pendingText}</> : children}
     </button>
   );
@@ -127,8 +127,8 @@ export function ScopeSelect({ lists, allowPlatform, defaultValue }: { lists: { c
     <>
       <select value={v} onChange={(e) => setV(e.target.value)} className="input">
         {allowPlatform && <option value="platform:">المنصة كاملة (جميع الأعضاء)</option>}
-        {lists.clubs.length > 0 && <optgroup label="الأندية والمجتمعات">{lists.clubs.map((c) => <option key={c.id} value={`club:${c.id}`}>{c.name}</option>)}</optgroup>}
-        {lists.specs.length > 0 && <optgroup label="المجالات التخصصية">{lists.specs.map((c) => <option key={c.id} value={`specialization:${c.id}`}>{c.name}</option>)}</optgroup>}
+        {lists.clubs.length > 0 && <optgroup label="المجتمعات">{lists.clubs.map((c) => <option key={c.id} value={`club:${c.id}`}>{c.name}</option>)}</optgroup>}
+        {lists.specs.length > 0 && <optgroup label="مجموعات الاهتمام">{lists.specs.map((c) => <option key={c.id} value={`specialization:${c.id}`}>{c.name}</option>)}</optgroup>}
         {lists.groups.length > 0 && <optgroup label="المجموعات">{lists.groups.map((c) => <option key={c.id} value={`group:${c.id}`}>{c.name}</option>)}</optgroup>}
       </select>
       <input type="hidden" name="scopeType" value={t} />

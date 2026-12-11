@@ -38,16 +38,16 @@ export default async function DiagnosticPage({ searchParams }: { searchParams: P
               <ul className="space-y-3">{sorted.map((i) => (
                 <li key={i.id}><div className="mb-1 flex justify-between text-sm"><span>{i.name}</span><span className="font-semibold tabular-nums">{i.score}%</span></div><Progress value={i.score} /></li>))}</ul>
             </Card>
-            <Card title="المجالات المقترحة لك" icon={<Compass className="size-4 text-teal-brand" />}>
+            <Card title="المقترح لك" icon={<Compass className="size-4 text-teal-brand" />}>
               {last.recommendations.length === 0 ? <p className="text-sm text-muted">لا توجد توصيات حالياً</p> : (
                 <ul className="space-y-2">{last.recommendations.map((r, i) => (
                   <li key={r.type + r.id} className="flex items-center gap-3 rounded-xl border border-line p-3">
                     <span className={`grid size-8 place-items-center rounded-full text-sm font-bold ${i === 0 ? "bg-accent text-navy-900" : "bg-surface-2"}`}>{i + 1}</span>
-                    <div className="flex-1"><div className="text-sm font-medium">{r.name}</div><Badge tone={r.type === "club" ? "violet" : "teal"}>{r.type === "club" ? "نادٍ / مجتمع" : "مجال تخصصي"}</Badge></div>
+                    <div className="flex-1"><div className="text-sm font-medium">{r.name}</div><Badge tone={r.type === "club" ? "violet" : "teal"}>{r.type === "club" ? "مجتمع" : "مجموعة اهتمام"}</Badge></div>
                     <span className="text-sm font-bold tabular-nums text-teal-brand">{r.score}%</span>
                   </li>))}</ul>
               )}
-              <Link href="/app/specializations" className="btn-primary mt-4 w-full">استكشف المجالات</Link>
+              <div className="mt-4 grid gap-2 sm:grid-cols-2"><Link href="/app/interests" className="btn-outline w-full">مجالات اهتماماتي</Link><Link href="/app/specializations/explore" className="btn-primary w-full">استكشف المجموعات</Link></div>
             </Card>
           </div>
         )}

@@ -5,11 +5,12 @@ import { requirePermission } from "@/server/rbac";
 import { db, schema } from "@/server/db";
 import { Avatar, Badge, Card, Field, KV, PageHeader, Stat, Tabs, statusTone, TableWrap } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
-import { setUserStatus, adminUpdateProfile, resetUserPassword, linkGuardianAccount, adjustPoints, awardBadge, grantRole, revokeRole } from "@/app/actions/admin/people";
+import { classifyMemberAction, setUserStatus, adminUpdateProfile, resetUserPassword, linkGuardianAccount, adjustPoints, awardBadge, grantRole, revokeRole } from "@/app/actions/admin/people";
 import { setMembership } from "@/app/actions/admin/structure";
 import { totalPoints, levelInfo } from "@/server/services/gamification";
+import { membershipHistory } from "@/server/services/structure";
 import { ageFrom, fmtDate, fmtDateTime } from "@/lib/utils";
-import { ATTEND_STATUS, GENDER, MEMBERSHIP_STATUS, REG_STATUS, SCOPE, USER_STATUS } from "@/lib/labels";
+import { CHANGE_ACTION, CLASSIFICATION, ATTEND_STATUS, GENDER, MEMBERSHIP_STATUS, REG_STATUS, SCOPE, USER_STATUS } from "@/lib/labels";
 
 export default async function MemberDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
   const { id } = await params; const { tab = "profile" } = await searchParams;
@@ -36,7 +37,9 @@ export default async function MemberDetail({ params, searchParams }: { params: P
     db.select({ id: schema.specializations.id, name: schema.specializations.name }).from(schema.specializations),
     db.select({ id: schema.groups.id, name: schema.groups.name }).from(schema.groups),
   ]);
-  const level = await levelInfo(points);
+  const [level, history] = await Promise.all([levelInfo(points), membershipHistory(id)]);
+  const canClassify = access.isPlatform("members.classify");
+  const tiered = clubs.filter((c) => c.tier && c.active);
   const scopeName = (t: string, sid: string | null) => !sid ? "" : t === "club" ? clubs.find((c) => c.id === sid)?.name : t === "specialization" ? allSpecs.find((s) => s.id === sid)?.name : t === "group" ? allGroups.find((g) => g.id === sid)?.name : "فعالية";
   const manageClubs = clubs.filter((c) => access.can("clubs.members", { clubId: c.id }));
 
@@ -80,22 +83,44 @@ export default async function MemberDetail({ params, searchParams }: { params: P
       {tab === "memberships" && (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <TableWrap><table className="table"><thead><tr><th>النادي / المجتمع</th><th>الحالة</th><th>منذ</th><th>تغيير</th></tr></thead><tbody>
+            <TableWrap><table className="table"><thead><tr><th>المجتمع</th><th>الحالة</th><th>منذ</th><th>تغيير</th></tr></thead><tbody>
               {mems.map(({ m, c }) => <tr key={m.id}><td>{c.name}</td><td><Badge tone={statusTone(m.status)}>{MEMBERSHIP_STATUS[m.status]}</Badge></td><td className="text-xs">{fmtDate(m.joinedAt)}</td>
                 <td>{access.can("clubs.members", { clubId: c.id }) && <ActionForm action={setMembership} inlineMsg className="flex gap-1"><input type="hidden" name="clubId" value={c.id} /><input type="hidden" name="userId" value={u.id} /><input type="hidden" name="force" value="1" />
                   <select name="status" defaultValue={m.status} className="input !w-auto !py-1 text-xs">{Object.entries(MEMBERSHIP_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select><Submit className="btn-outline btn-sm" pendingText="...">حفظ</Submit></ActionForm>}</td></tr>)}
             </tbody></table></TableWrap>
-            <Card title="المجالات التخصصية">{specs.length === 0 ? <p className="text-sm text-muted">لا يوجد</p> : specs.map((s) => <div key={s.sm.id} className="flex justify-between py-1 text-sm"><span>{s.name}</span><Badge tone={statusTone(s.sm.status)}>{s.sm.status}</Badge></div>)}</Card>
+            <Card title="مجموعات الاهتمام">{specs.length === 0 ? <p className="text-sm text-muted">لا يوجد</p> : specs.map((s) => <div key={s.sm.id} className="flex justify-between py-1 text-sm"><span>{s.name}{s.sm.isPrimary && " ★ رئيسية"}</span><Badge tone={statusTone(s.sm.status)}>{MEMBERSHIP_STATUS[s.sm.status] ?? s.sm.status}</Badge></div>)}</Card>
+            <Card title="سجل تغييرات العضوية">{history.length === 0 ? <p className="text-sm text-muted">لا توجد تغييرات موثقة</p> : (
+              <ol className="space-y-3">{history.map((h) => (
+                <li key={h.id} className="border-r-2 border-k-teal/40 pr-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2"><Badge tone="blue">{CHANGE_ACTION[h.action] ?? h.action}</Badge><span className="text-xs text-muted">{fmtDateTime(h.created_at)} · {h.by ?? "النظام"}</span></div>
+                  <p className="mt-1">{h.from_club || h.to_club ? <>{h.from_club ?? "—"} ← {h.to_club ?? "—"} · </> : null}{h.from_classification !== h.to_classification && <>التصنيف: {h.from_classification ? CLASSIFICATION[h.from_classification] : "—"} ← {h.to_classification ? CLASSIFICATION[h.to_classification] : "—"}</>}</p>
+                  {h.reason && <p className="text-xs text-muted">السبب: {h.reason}</p>}
+                </li>))}</ol>)}</Card>
           </div>
+          <div className="space-y-6">
+          <Card title="التصنيف والمجتمع">
+            <KV items={[["نوع العضوية", p?.classification ? CLASSIFICATION[p.classification] : "غير مصنف"], ["المجتمع الأساسي", mems.filter((m) => m.m.status === "active" && m.c.tier).map((m) => m.c.name).join("، ") || "—"]]} />
+            {canClassify ? (
+              <ActionForm action={classifyMemberAction} className="mt-4 space-y-3" resetOnSuccess>
+                <input type="hidden" name="userId" value={u.id} />
+                <label className="block"><span className="label">التصنيف</span><select name="classification" defaultValue={p?.classification ?? "none"} className="input"><option value="none">غير مصنف</option>{Object.entries(CLASSIFICATION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+                <label className="block"><span className="label">نقل إلى مجتمع</span><select name="toClubId" className="input"><option value="">— دون نقل —</option>{tiered.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+                <label className="block"><span className="label">سبب القرار ومعايير القبول المستوفاة *</span><textarea name="reason" required minLength={5} rows={3} className="input" /></label>
+                <Submit className="btn-primary w-full">توثيق القرار</Submit>
+                <p className="text-xs text-muted">يُسجَّل القرار في سجل العضوية وسجل العمليات ويُشعَر العضو. الانتقال ينهي عضوية المجتمع السابق ومجموعات اهتمامه دون حذفها.</p>
+              </ActionForm>
+            ) : <p className="mt-3 text-xs text-muted">تغيير التصنيف يتطلب صلاحية «تصنيف العضو ونقله بين المجتمعات».</p>}
+          </Card>
           {manageClubs.length > 0 && (
-            <Card title="إضافة عضوية">
+            <Card title="إضافة عضوية في مجتمع إضافي">
               <ActionForm action={setMembership} className="space-y-3"><input type="hidden" name="userId" value={u.id} />
-                <select name="clubId" required className="input">{manageClubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+                <select name="clubId" required className="input">{manageClubs.filter((c) => !c.tier).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
                 <select name="status" className="input"><option value="active">نشطة</option><option value="pending">بانتظار الموافقة</option></select>
                 <label className="flex items-center gap-2 text-xs text-muted"><input type="checkbox" name="force" className="accent-brand-600" />تجاوز شرط الفئة المستهدفة</label>
                 <Submit className="btn-primary w-full">إضافة</Submit></ActionForm>
             </Card>
           )}
+          </div>
         </div>
       )}
       {tab === "activity" && (

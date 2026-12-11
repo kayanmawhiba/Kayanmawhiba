@@ -14,7 +14,7 @@ export async function buildReport(key: ReportKey, f: Filters, clubs: string[] | 
   switch (key) {
     case "members": return {
       key, title: "تقرير الأعضاء", description: "بيانات الأعضاء وعضوياتهم ومجالاتهم ونقاطهم (ضمن النادي/المجال المحدد)",
-      columns: [["full_name", "الاسم"], ["email", "البريد"], ["phone", "الجوال"], ["gender", "الجنس"], ["age", "العمر"], ["city", "المدينة"], ["clubs", "الأندية والمجتمعات"], ["specs", "المجالات"], ["points", "النقاط"], ["status", "الحالة"], ["created", "تاريخ التسجيل"]].map(([k, l]) => ({ key: k, label: l })),
+      columns: [["full_name", "الاسم"], ["email", "البريد"], ["phone", "الجوال"], ["gender", "الجنس"], ["age", "العمر"], ["city", "المدينة"], ["clubs", "المجتمعات"], ["specs", "المجالات"], ["points", "النقاط"], ["status", "الحالة"], ["created", "تاريخ التسجيل"]].map(([k, l]) => ({ key: k, label: l })),
       rows: await q(sql`select u.full_name, u.email, u.phone, case p.gender when 'male' then 'ذكر' when 'female' then 'أنثى' end gender,
         date_part('year', age(p.birth_date))::int age, p.city,
         (select string_agg(c.name, '، ') from memberships m join clubs c on c.id=m.club_id where m.user_id=u.id and m.status='active') clubs,
@@ -51,7 +51,7 @@ export async function buildReport(key: ReportKey, f: Filters, clubs: string[] | 
         where (e.start_at is null or ${period("e.start_at")}) ${eventScope(f, clubs)} order by e.start_at desc nulls last limit ${limit}`),
     };
     case "specializations": return {
-      key, title: "تقرير المجالات التخصصية", description: "أعضاء ومجموعات وفعاليات ومشروعات كل مجال",
+      key, title: "تقرير مجموعات الاهتمام", description: "أعضاء ومجموعات وفعاليات ومشروعات كل مجال",
       columns: [["club", "النادي"], ["name", "المجال"], ["members", "الأعضاء"], ["groups", "المجموعات"], ["events", "الفعاليات"], ["projects", "المشروعات"]].map(([k, l]) => ({ key: k, label: l })),
       rows: await q(sql`select c.name club, s.name,
         (select count(*)::int from specialization_members m where m.specialization_id=s.id and m.status='active') members,

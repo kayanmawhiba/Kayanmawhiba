@@ -42,7 +42,18 @@ await p.click('header [role=switch]');
 await p.fill('header input[name=q]', "ورشة"); await Promise.all([p.waitForURL(/\/app\/search\?q=/), p.press('header input[name=q]', "Enter")]);
 const hits = await p.locator("main section li").count(); ok("البحث من الشريط العلوي يعرض نتائج", hits > 0, `${hits} نتيجة`);
 
-// 4) قبول دعوة من الرئيسية (سارة لديها دعوة)
+// 4) قبول دعوة من الرئيسية — نُنشئ دعوة جديدة لسارة ليكون الاختبار قابلاً للتكرار
+{
+  const pg = createRequire(import.meta.url)("pg");
+  const db = new pg.Client({ connectionString: process.env.DATABASE_URL ?? "postgres://kayan:kayan_dev@localhost:5432/kayan" });
+  await db.connect();
+  await db.query(`insert into group_members (group_id, user_id, status)
+    select g.id, u.id, 'invited' from groups g, users u where u.email='sara@kayan.demo' and g.active
+      and not exists (select 1 from group_members x where x.group_id=g.id and x.user_id=u.id and x.status='invited')
+    order by (select count(*) from group_members y where y.group_id=g.id and y.user_id=u.id), g.created_at limit 1
+    on conflict (group_id, user_id) do update set status='invited'`);
+  await db.end();
+}
 await p.goto(B + "/app");
 const inv = p.getByRole("button", { name: "قبول" });
 if (await inv.count()) { await inv.first().click(); await p.waitForTimeout(1500); await p.goto(B + "/app/notifications?tab=invites"); ok("قبول الدعوة من الرئيسية", await p.getByText("لا توجد دعوات جديدة").isVisible()); }

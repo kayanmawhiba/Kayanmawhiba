@@ -46,8 +46,7 @@ export default async function ProfilePage() {
               <Field label="الخبرات والمشاركات"><textarea name="experience" rows={2} defaultValue={p?.experience ?? ""} className="input" /></Field>
               <Field label="أهدافي"><textarea name="goals" rows={2} defaultValue={p?.goals ?? ""} className="input" /></Field>
             </div>
-            <div><span className="label">اهتماماتي</span><div className="flex flex-wrap gap-2">{interests.map((i) => (
-              <label key={i.id} className="cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm has-[:checked]:border-teal-brand has-[:checked]:bg-teal-brand has-[:checked]:text-white"><input type="checkbox" name="interests" value={i.id} defaultChecked={mineIds.has(i.id)} className="sr-only" />{i.name}</label>))}</div></div>
+            <p className="text-sm">مجالات اهتمامك: {interests.filter((i) => mineIds.has(i.id)).map((i) => i.name).join("، ") || "لم تحدد بعد"} — <a href="/app/interests" className="font-semibold text-k-blue hover:underline">إدارة مجالات اهتماماتي</a></p>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="showInLeaderboard" defaultChecked={p?.showInLeaderboard ?? true} className="accent-brand-600" />إظهار اسمي في لوحة المتصدرين</label>
             <Submit>حفظ التغييرات</Submit>
           </ActionForm>

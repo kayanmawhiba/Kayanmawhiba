@@ -255,3 +255,16 @@ export async function handleDataRequest(_: ActionState, fd: FormData): Promise<A
     return { message: "تم تحديث الطلب" };
   }, "/admin");
 }
+
+/** تصنيف العضو (موهوب/واعد) ونقله بين المجتمعين بقرار إداري موثق */
+export async function classifyMemberAction(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { user } = await guard("members.classify");
+    const { classifyMember } = await import("@/server/services/structure");
+    const cls = str(fd, "classification");
+    await classifyMember(user.id, req(fd, "userId", "العضو"), {
+      classification: cls === "none" ? null : cls, toClubId: str(fd, "toClubId"), reason: req(fd, "reason", "سبب القرار"),
+    });
+    return { message: "تم توثيق القرار وتحديث العضوية" };
+  }, ["/admin", "/app"]);
+}

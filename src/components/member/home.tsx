@@ -38,7 +38,7 @@ export function KEmpty({ text, href, cta, icon = "Sparkles" }: { text: string; h
 /* ───────── البطاقة الترحيبية: رحلة البداية وخطوتك التالية ───────── */
 export type JourneyStep = { label: string; done: boolean; href: string };
 
-export function WelcomeHero({ name, avatarUrl, steps, percent }: { name: string; avatarUrl: string | null; steps: JourneyStep[]; percent: number }) {
+export function WelcomeHero({ name, avatarUrl, steps, percent, meta }: { name: string; avatarUrl: string | null; steps: JourneyStep[]; percent: number; meta?: ReactNode }) {
   const next = steps.find((s) => !s.done);
   const done = steps.filter((s) => s.done).length;
   return (
@@ -46,9 +46,10 @@ export function WelcomeHero({ name, avatarUrl, steps, percent }: { name: string;
       <div className="dots absolute inset-0 opacity-30" />
       <div className="relative grid items-center gap-6 p-6 md:grid-cols-[1fr_auto] md:p-8">
         <div className="min-w-0">
-          <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">مرحباً {name} ..</h1>
+          <h1 className="text-3xl font-extrabold leading-tight md:text-4xl">أهلاً بك، {name}</h1>
+          {meta && <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm">{meta}</div>}
           <p className="mt-2 text-base font-medium text-white/90 md:text-lg">
-            {next ? (done === 0 ? "رحلتك في النادي تبدأ من هنا، خطوة واحدة في كل مرة." : `أنجزت ${done} من ${steps.length} خطوات في رحلة البداية، أحسنت!`) : "أكملت رحلة البداية، والآن وقت الإبداع والمشاركة!"}
+            مساحتك لاكتشاف شغفك وتنمية موهبتك. {next ? (done === 0 ? "رحلتك في النادي تبدأ من هنا، خطوة واحدة في كل مرة." : `أنجزت ${done} من ${steps.length} خطوات في رحلة البداية، أحسنت!`) : "أكملت رحلة البداية، والآن وقت الإبداع والمشاركة!"}
           </p>
           {next ? (
             <Link href={next.href} className="mt-5 inline-flex items-center gap-3 rounded-2xl bg-white py-2.5 pl-3 pr-4 text-k-navy shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl">

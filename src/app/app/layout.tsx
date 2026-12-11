@@ -12,34 +12,43 @@ import { SIDEBAR_COOKIE } from "@/lib/ui-prefs";
 
 export default async function MemberLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [access, unread, children_, inv, club, tasks, jar] = await Promise.all([
+  const [access, unread, children_, inv, club, tasks, jar, groupsCommunity, teams] = await Promise.all([
     getAccess(user.id), unreadCount(user.id),
     db.select({ id: schema.guardians.id }).from(schema.guardians).where(eq(schema.guardians.guardianUserId, user.id)).limit(1),
     db.select({ c: sql<number>`count(*)::int` }).from(schema.groupMembers).where(and(eq(schema.groupMembers.userId, user.id), eq(schema.groupMembers.status, "invited"))),
     db.select({ name: schema.clubs.name, kind: schema.clubs.kind }).from(schema.memberships).innerJoin(schema.clubs, eq(schema.clubs.id, schema.memberships.clubId))
-      .where(and(eq(schema.memberships.userId, user.id), eq(schema.memberships.status, "active"))).orderBy(sql`${schema.clubs.kind} = 'club' desc`, schema.clubs.sortOrder).limit(1),
+      .where(and(eq(schema.memberships.userId, user.id), eq(schema.memberships.status, "active"), eq(schema.clubs.active, true))).orderBy(sql`case ${schema.clubs.tier} when 'gifted' then 0 when 'promising' then 1 else 2 end`, schema.clubs.sortOrder).limit(1),
     pendingTasks(user.id), cookies(),
+    db.select({ id: schema.clubs.id }).from(schema.memberships).innerJoin(schema.clubs, eq(schema.clubs.id, schema.memberships.clubId))
+      .where(and(eq(schema.memberships.userId, user.id), eq(schema.memberships.status, "active"), eq(schema.clubs.active, true), eq(schema.clubs.interestGroupsEnabled, true))).limit(1),
+    db.select({ c: sql<number>`count(*)::int` }).from(schema.groupMembers).where(and(eq(schema.groupMembers.userId, user.id), eq(schema.groupMembers.status, "active"))),
   ]);
   const invites = inv[0]?.c ?? 0;
-  // القائمة دليل للمشارك: مجمّعة حسب ما يريد فعله، ولكل وجهة سطر يشرحها.
-  // الملف الشخصي والتشخيصي في قائمة المستخدم أعلى الشاشة حتى لا يتكررا.
+  // القائمة ديناميكية حسب مجتمع العضو: مجموعات الاهتمام تظهر لمن ينتمي لمجتمع يتيحها فقط.
+  const hasGroups = groupsCommunity.length > 0;
+  const hasTeams = (teams[0]?.c ?? 0) > 0 || invites > 0;
   const items: MemberNavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "House", exact: true, hint: "خطوتك التالية وما يهمك اليوم" },
-    { section: "استكشف", href: "/app/events", label: "الفعاليات", icon: "CalendarDays", hint: "سجّل في الورش واللقاءات" },
-    { section: "استكشف", href: "/app/specializations", label: "المجالات", icon: "Shapes", hint: "اختر المجال الذي يشغفك" },
-    { section: "استكشف", href: "/app/clubs", label: "الأندية والمجتمعات", icon: "Building", hint: "انضم إلى مجتمعك" },
-    { section: "شارك", href: "/app/groups", label: "مجموعاتي", icon: "UsersRound", badge: invites, hint: invites ? "لديك دعوة بانتظار ردك" : "فريقك ونقاشاته" },
-    { section: "شارك", href: "/app/posts", label: "مشاركاتي", icon: "MessagesSquare", badge: tasks.length, hint: tasks.length ? "تكليفات بانتظار التسليم" : "منشوراتك ومشروعاتك" },
-    { section: "تعلّم وأنجز", href: "/app/library", label: "مكتبتي", icon: "LibraryBig", hint: "مصادر مختارة لك" },
+    { section: "مساحتي", href: "/app/community", label: "مجتمعي", icon: "Building", hint: club[0] ? club[0].name : "تعرّف على مجتمعات النادي" },
+    { section: "مساحتي", href: "/app/interests", label: "مجالات اهتماماتي", icon: "Compass", hint: "ما تميل إليه وترغب في استكشافه" },
+    ...(hasGroups ? [
+      { section: "مساحتي", href: "/app/specializations", label: "مجموعات اهتماماتي", icon: "Shapes", exact: true, hint: "المجموعات التي انضممت إليها" },
+      { section: "مساحتي", href: "/app/specializations/explore", label: "استكشف المجموعات", icon: "Telescope", hint: "اطلب الانضمام لمجموعة جديدة" },
+    ] as MemberNavItem[] : []),
+    { section: "أنشطتي", href: "/app/events", label: "الفعاليات", icon: "CalendarDays", hint: "سجّل في الورش واللقاءات" },
+    { section: "أنشطتي", href: "/app/projects", label: "مشروعاتي", icon: "Rocket", badge: tasks.length, hint: tasks.length ? "مهام بانتظار التسليم" : "مشروعاتك ومهامك" },
+    ...(hasTeams ? [{ section: "أنشطتي", href: "/app/groups", label: "فرقي", icon: "UsersRound", badge: invites, hint: invites ? "لديك دعوة بانتظار ردك" : "فرق العمل ونقاشاتها" } as MemberNavItem] : []),
+    { section: "تعلّم وأنجز", href: "/app/library", label: "المكتبة", icon: "LibraryBig", hint: "مصادر معرفية مختارة" },
     { section: "تعلّم وأنجز", href: "/app/achievements", label: "إنجازاتي", icon: "Trophy", hint: "نقاطك وشاراتك وشهاداتك" },
+    { section: "تعلّم وأنجز", href: "/app/profile", label: "ملفي الشخصي", icon: "UserRound", hint: "بياناتك وخصوصيتك" },
     ...(children_.length ? [{ section: "عائلتي", href: "/app/children", label: "أبنائي", icon: "Baby", hint: "متابعة رحلة أبنائك" } as MemberNavItem] : []),
   ];
   const mobileItems: MemberNavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "House", exact: true },
+    { href: "/app/community", label: "مجتمعي", icon: "Building" },
+    hasGroups ? { href: "/app/specializations", label: "مجموعاتي", icon: "Shapes" } : { href: "/app/interests", label: "اهتماماتي", icon: "Compass" },
     { href: "/app/events", label: "الفعاليات", icon: "CalendarDays" },
-    { href: "/app/groups", label: "مجموعاتي", icon: "UsersRound", badge: invites },
-    { href: "/app/posts", label: "مشاركاتي", icon: "MessagesSquare", badge: tasks.length },
-    { href: "/app/achievements", label: "إنجازاتي", icon: "Trophy" },
+    { href: "/app/projects", label: "مشروعاتي", icon: "Rocket", badge: tasks.length },
   ];
   const spaces = access.isStaff ? await spacesFor(access, "app") : undefined;
   const subtitle = children_.length && !club[0] ? "ولي أمر" : club[0] ? `عضو ${club[0].name}` : "عضو في المنصة";

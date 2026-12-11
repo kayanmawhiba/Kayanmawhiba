@@ -40,7 +40,7 @@ export default async function Home() {
   const numbers = [
     { v: st.members, l: "عضو في المجتمع", c: "#12B8B0" },
     { v: st.clubs, l: "نادٍ ومجتمع", c: "#087EAE" },
-    { v: st.specs, l: "مجال تخصصي", c: "#7950E8" },
+    { v: st.specs, l: "مجموعة اهتمام", c: "#7950E8" },
     { v: st.events, l: "فعالية وبرنامج", c: "#FFAA24" },
   ].filter((n) => n.v > 0);
 
@@ -117,7 +117,7 @@ export default async function Home() {
       <section id="clubs" className="scroll-mt-24 bg-surface py-20">
         <div className="mx-auto max-w-6xl px-4">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><span className="text-sm font-bold text-k-violet">مجتمعات تناسبك</span><h2 className="mt-2 text-3xl font-extrabold">الأندية والمجتمعات</h2></div>
+            <div><span className="text-sm font-bold text-k-violet">مجتمعات تناسبك</span><h2 className="mt-2 text-3xl font-extrabold">المجتمعات</h2></div>
             {s.registration_open && <Link href="/join" className="text-sm font-bold text-k-blue hover:underline">قدّم طلب الانضمام ←</Link>}
           </div>
           {clubs.length === 0 ? <p className="mt-6 text-muted">تُعلن الأندية قريباً.</p> : (

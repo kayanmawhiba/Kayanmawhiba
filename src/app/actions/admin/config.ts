@@ -323,3 +323,16 @@ export async function deleteBadge(_: ActionState, fd: FormData): Promise<ActionS
     return { message: "تم الحذف" };
   }, "/admin");
 }
+
+/** ترتيب أقسام الصفحة الرئيسية للعضو وتفعيلها */
+export async function saveHomeSections(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { user } = await guard("settings.manage");
+    const { HOME_SECTIONS, HOME_SECTIONS_SETTING } = await import("@/lib/home-sections");
+    const list = HOME_SECTIONS.map((s, i) => ({ key: s.key, enabled: bool(fd, `on_${s.key}`), order: int(fd, `order_${s.key}`) ?? i + 1 }))
+      .sort((a, b) => a.order - b.order).map(({ key, enabled }) => ({ key, enabled }));
+    await setSetting(HOME_SECTIONS_SETTING, list);
+    await audit(user.id, "settings.home_sections", "setting", HOME_SECTIONS_SETTING, { list });
+    return { message: "حُفظ ترتيب الصفحة الرئيسية" };
+  }, ["/admin", "/app"]);
+}

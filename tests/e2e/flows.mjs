@@ -118,7 +118,7 @@ await step("الاختبار التشخيصي", async () => {
     left join membership_applications a on a.user_id=u.id where u.email=$1 order by r.completed_at desc limit 1`, [memberEmail]);
   check("[3] حفظ نتيجة الاختبار التشخيصي", r && Object.keys(r.scores).length > 0, r ? `${Object.keys(r.scores).length} اهتمام مُقاس، ${r.recommendations.length} توصية` : "لا نتيجة");
   await member.goto(BASE + "/app/diagnostic");
-  check("[3] ظهور النتائج والتوصيات للعضو", /توصي|المقترحة|ملفك/.test(await member.locator("main").innerText()));
+  check("[3] ظهور النتائج والتوصيات للعضو", /توصي|المقترح|خريطة اهتماماتك|ملفك/.test(await member.locator("main").innerText()));
 });
 
 // ───────── 4: إنشاء نادٍ بجمهور مستهدف (جنس/عمر/اهتمامات) ─────────
@@ -129,7 +129,6 @@ let clubId;
 await step("إنشاء نادٍ", async () => {
   await admin.goto(BASE + "/admin/clubs/new");
   await admin.fill('input[name="name"]', clubName);
-  await admin.selectOption('select[name="kind"]', "club");
   await admin.selectOption('select[name="targetGender"]', "female");
   await admin.fill('input[name="minAge"]', "12");
   await admin.fill('input[name="maxAge"]', "18");
@@ -160,7 +159,7 @@ await step("توجيه العضو", async () => {
 
 // قيود الجمهور: لا يُقبل عضو خارج الفئة دون تجاوز موثق
 await step("قيود الفئة المستهدفة", async () => {
-  const c = await one(`select id from clubs where kind='club' and target_gender='male' limit 1`);
+  const c = await one(`select id from clubs where active and target_gender='male' limit 1`);
   // ننشئ نادياً للذكور سريعاً عبر قاعدة البيانات للتحقق من منطق الأهلية عبر الواجهة
   const male = c?.id ?? (await one(`insert into clubs (name, slug, kind, target_gender) values ($1, $2, 'club', 'male') returning id`, [`نادي ذكور ${T}`, `male-${T}`])).id;
   const a = await one(`select a.id from membership_applications a join users u on u.id=a.user_id where u.email=$1`, [memberEmail]);
@@ -224,7 +223,7 @@ async function addComponent(eventId, title, typeName, dayOffset) {
   return submit(form, "إضافة المكون");
 }
 const kayan = await one(`select id from clubs where slug='kayan-club'`);
-const general = await one(`select id from clubs where slug<>'kayan-club' and kind='community' order by sort_order limit 1`);
+const general = await one(`select id from clubs where slug='general'`);
 let singleId, extendedId, compositeId;
 await step("فعالية بمكون واحد", async () => {
   singleId = await createEvent(`محاضرة الذكاء الاصطناعي ${T}`, "single", "محاضرة", [["target_club", clubId]]);

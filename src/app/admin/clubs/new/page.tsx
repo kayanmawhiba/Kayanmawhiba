@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui";
 import { ClubForm } from "@/components/admin/club-form";
 import { staffCandidates } from "@/server/services/staff-users";
 
-export const metadata = { title: "نادٍ جديد" };
+export const metadata = { title: "مجتمع جديد" };
 export default async function NewClub() {
   const { access } = await requirePermission("clubs.manage");
   if (!access.isPlatform("clubs.manage")) redirect("/admin/clubs");

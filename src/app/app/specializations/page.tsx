@@ -1,62 +1,34 @@
 import Link from "next/link";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { Shapes, Telescope } from "lucide-react";
 import { requireUser } from "@/server/auth";
-import { db, schema } from "@/server/db";
-import { mySpecializations } from "@/server/services/member";
-import { latestDiagnostic } from "@/server/services/member";
-import { Badge, DynIcon, Empty, PageHeader, statusTone } from "@/components/ui";
-import { ActionForm, Submit } from "@/components/client";
-import { joinSpecialization, leaveSpecialization } from "@/app/actions/member";
+import { myInterestGroups, myCommunities } from "@/server/services/structure";
+import { Encourage, GroupCard } from "@/components/member/kayan";
 
-export const metadata = { title: "مجالاتي التخصصية" };
-const ST: Record<string, string> = { active: "عضو", pending: "بانتظار الموافقة", ended: "منسحب" };
+export const metadata = { title: "مجموعات اهتماماتي" };
 
-export default async function SpecsPage() {
+export default async function MyGroupsPage() {
   const user = await requireUser();
-  const mine = await mySpecializations(user.id);
-  const clubIds = (await db.select({ id: schema.memberships.clubId }).from(schema.memberships).where(and(eq(schema.memberships.userId, user.id), eq(schema.memberships.status, "active")))).map((x) => x.id);
-  const available = clubIds.length ? await db.select({ s: schema.specializations, club: schema.clubs.name }).from(schema.specializations)
-    .innerJoin(schema.clubs, eq(schema.clubs.id, schema.specializations.clubId))
-    .where(and(inArray(schema.specializations.clubId, clubIds), eq(schema.specializations.active, true))).orderBy(asc(schema.specializations.sortOrder)) : [];
-  const diag = await latestDiagnostic(user.id);
-  const recIds = new Set(diag?.recommendations.filter((r) => r.type === "specialization").map((r) => r.id));
-  const mineActive = new Set(mine.filter((m) => m.m.status !== "ended").map((m) => m.s.id));
-
+  const [groups, comms] = await Promise.all([myInterestGroups(user.id), myCommunities(user.id)]);
+  const enabled = comms.all.some((x) => x.c.interestGroupsEnabled);
+  const active = groups.filter((g) => g.status === "active"), pending = groups.filter((g) => g.status === "pending");
   return (
-    <div className="space-y-8">
-      <PageHeader title="مجالاتي التخصصية" subtitle="المجالات التي تشارك فيها، والمجالات المتاحة في أنديتك" />
-      {mine.filter((m) => m.m.status !== "ended").length === 0 ? <Empty title="لم تنضم إلى مجال بعد" hint="اختر من المجالات المتاحة أدناه، وننصحك بالاستفادة من نتائج اختبارك التشخيصي" icon="Shapes" /> : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {mine.filter((m) => m.m.status !== "ended").map(({ s, m, clubName }) => (
-            <div key={s.id} className="card overflow-hidden">
-              <div className="flex items-center gap-3 p-5" style={{ background: `linear-gradient(135deg, ${s.color}22, transparent)` }}>
-                <span className="grid size-12 place-items-center rounded-2xl text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-6" /></span>
-                <div className="flex-1"><Link href={`/app/specializations/${s.id}`} className="font-bold hover:text-brand-600">{s.name}</Link><div className="text-xs text-muted">{clubName}</div></div>
-                <Badge tone={statusTone(m.status)}>{ST[m.status]}</Badge>
-              </div>
-              <div className="flex gap-2 border-t border-line p-3">
-                <Link href={`/app/specializations/${s.id}`} className="btn-primary btn-sm flex-1">دخول المجال</Link>
-                <ActionForm action={leaveSpecialization} inlineMsg={false} confirm="هل تريد الانسحاب من هذا المجال؟"><input type="hidden" name="specializationId" value={s.id} /><Submit className="btn-outline btn-sm" pendingText="...">انسحاب</Submit></ActionForm>
-              </div>
-            </div>
-          ))}
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="flex items-center gap-3 text-3xl font-extrabold"><Shapes className="size-8 text-k-violet" />مجموعات اهتماماتي</h1>
+          <p className="mt-1 text-muted">المجموعات التي انضممت إليها فعلياً وتشارك في خططها وأنشطتها. يمكنك الانضمام إلى أكثر من مجموعة وتحديد مجموعتك الرئيسية.</p>
         </div>
-      )}
-      {available.filter((a) => !mineActive.has(a.s.id)).length > 0 && (
-        <section>
-          <h2 className="mb-4 text-lg font-semibold">مجالات متاحة لك</h2>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {available.filter((a) => !mineActive.has(a.s.id)).map(({ s, club }) => (
-              <div key={s.id} className="card flex flex-col p-5">
-                <div className="flex items-center gap-3"><span className="grid size-10 place-items-center rounded-xl text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-5" /></span>
-                  <div className="flex-1"><div className="font-semibold">{s.name}</div><div className="text-xs text-muted">{club}</div></div>
-                  {recIds.has(s.id) && <Badge tone="amber">مقترح لك ✨</Badge>}</div>
-                <p className="mt-3 line-clamp-2 flex-1 text-sm text-muted">{s.description}</p>
-                <ActionForm action={joinSpecialization} className="mt-4"><input type="hidden" name="specializationId" value={s.id} /><Submit className="btn-teal w-full">انضم</Submit></ActionForm>
-              </div>
-            ))}
-          </div>
-        </section>
+        {enabled && <Link href="/app/specializations/explore" className="btn bg-k-violet text-white hover:brightness-110"><Telescope className="size-5" />استكشف المجموعات</Link>}
+      </header>
+      {!enabled ? (
+        <Encourage title="مجموعات الاهتمام في مجتمع كيان موهبة" text="مجموعات الاهتمام متاحة لأعضاء المجتمعات التي تتيحها. يمكنك متابعة برامج مجتمعك وأنشطته من صفحة «مجتمعي»." href="/app/community" cta="اذهب إلى مجتمعي" icon="Building" />
+      ) : groups.length === 0 ? (
+        <Encourage title="لم تنضم إلى مجموعة اهتمام بعد" text="استكشف المجموعات المتاحة واطلب الانضمام إلى ما يناسب شغفك؛ نقترح عليك ما يتوافق مع مجالات اهتمامك ونتائج تشخيصك." href="/app/specializations/explore" cta="استكشف مجموعات الاهتمام" icon="Telescope" />
+      ) : (
+        <>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{active.map((g) => <GroupCard key={g.id} g={g} />)}</div>
+          {pending.length > 0 && <section><h2 className="mb-3 text-lg font-bold">طلبات بانتظار الموافقة</h2><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{pending.map((g) => <GroupCard key={g.id} g={g} />)}</div></section>}
+        </>
       )}
     </div>
   );

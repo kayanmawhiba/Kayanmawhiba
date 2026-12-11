@@ -128,6 +128,12 @@ export async function changeApplicationStatus(opts: {
     if (status.outcome === "accept" && targetClubId) {
       await tx.insert(schema.memberships).values({ userId: app.userId, clubId: targetClubId, status: "active", applicationId: app.id })
         .onConflictDoUpdate({ target: [schema.memberships.userId, schema.memberships.clubId], set: { status: "active", applicationId: app.id } });
+      // القبول في مجتمع ذي دور (الموهوبين/الواعدين) يحدد تصنيف العضو ويوثَّق في سجل العضوية
+      if (club?.tier) {
+        const [prof] = await tx.select({ c: schema.memberProfiles.classification }).from(schema.memberProfiles).where(eq(schema.memberProfiles.userId, app.userId));
+        await tx.update(schema.memberProfiles).set({ classification: club.tier }).where(eq(schema.memberProfiles.userId, app.userId));
+        await tx.insert(schema.membershipChanges).values({ userId: app.userId, action: "join", toClubId: club.id, fromClassification: prof?.c ?? null, toClassification: club.tier, reason: opts.reason ?? `قبول طلب العضوية: ${status.name}`, decidedBy: opts.actorId });
+      }
     }
   });
 

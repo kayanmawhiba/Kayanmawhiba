@@ -15,11 +15,11 @@ export default async function ClubStructure({ params }: { params: Promise<{ id: 
   return (
     <div className="space-y-8">
       <PageHeader title="المجالات والمجموعات" subtitle={`البنية التخصصية لـ${club.name}: ${specs.length} مجال و${groups.length} مجموعة`}
-        actions={canSpecs ? <Link href={`/admin/specializations/new?club=${id}`} className="btn-primary"><Plus className="size-4" />مجال جديد</Link> : undefined} />
+        actions={canSpecs ? <Link href={`/admin/specializations/new?club=${id}`} className="btn-primary"><Plus className="size-4" />مجموعة اهتمام جديدة</Link> : undefined} />
 
       <section>
-        <h2 className="mb-3 text-lg font-bold">المجالات التخصصية</h2>
-        {specs.length === 0 ? <Empty title="لا توجد مجالات في هذا النادي" hint="أنشئ أول مجال لتوزيع الأعضاء حسب اهتماماتهم" icon="Shapes" /> : (
+        <h2 className="mb-3 text-lg font-bold">مجموعات الاهتمام</h2>
+        {specs.length === 0 ? <Empty title="لا توجد مجموعات اهتمام في هذا النادي" hint="أنشئ أول مجال لتوزيع الأعضاء حسب اهتماماتهم" icon="Shapes" /> : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {specs.map((s) => {
               const quiet = s.active && (s.members === 0 || (s.events30 === 0 && s.posts30 === 0));

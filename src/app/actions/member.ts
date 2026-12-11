@@ -50,28 +50,31 @@ export async function requestClubJoin(_: ActionState, fd: FormData): Promise<Act
 export async function joinSpecialization(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
     const { user } = await authed();
-    const specId = req(fd, "specializationId", "المجال");
+    const specId = req(fd, "specializationId", "المجموعة");
     const [spec] = await db.select().from(schema.specializations).where(eq(schema.specializations.id, specId));
-    if (!spec || !spec.active) throw new AppError("المجال غير متاح");
+    if (!spec || !spec.active) throw new AppError("المجموعة غير متاحة");
     const [m] = await db.select().from(schema.memberships).where(and(eq(schema.memberships.userId, user.id), eq(schema.memberships.clubId, spec.clubId), eq(schema.memberships.status, "active")));
-    if (!m) throw new AppError("يجب أن تكون عضواً في النادي أولاً");
+    if (!m) throw new AppError("مجموعات هذا المجتمع متاحة لأعضائه فقط");
+    const [club] = await db.select({ enabled: schema.clubs.interestGroupsEnabled }).from(schema.clubs).where(eq(schema.clubs.id, spec.clubId));
+    if (!club?.enabled) throw new AppError("هذا المجتمع لا يتيح الانضمام إلى مجموعات الاهتمام");
     const [cs] = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.clubId, spec.clubId));
     const policy = spec.joinPolicy ?? cs?.specializationJoinPolicy ?? "approval";
-    if (policy === "assigned") throw new AppError("يتم إسناد الأعضاء لهذا المجال من قبل المشرف");
+    if (policy === "assigned") throw new AppError("يُسند الأعضاء لهذه المجموعة من قبل مشرفها");
     if (cs?.maxSpecializationsPerMember) {
       const [c] = await db.select({ c: sql<number>`count(*)::int` }).from(schema.specializationMembers)
         .innerJoin(schema.specializations, eq(schema.specializations.id, schema.specializationMembers.specializationId))
         .where(and(eq(schema.specializationMembers.userId, user.id), eq(schema.specializations.clubId, spec.clubId), sql`${schema.specializationMembers.status} in ('active','pending')`));
-      if ((c?.c ?? 0) >= cs.maxSpecializationsPerMember) throw new AppError(`الحد الأقصى ${cs.maxSpecializationsPerMember} مجالات لكل عضو في هذا النادي`);
+      if ((c?.c ?? 0) >= cs.maxSpecializationsPerMember) throw new AppError(`الحد الأقصى ${cs.maxSpecializationsPerMember} مجموعات اهتمام لكل عضو في هذا المجتمع`);
     }
     if (spec.capacity) {
       const [c] = await db.select({ c: sql<number>`count(*)::int` }).from(schema.specializationMembers).where(and(eq(schema.specializationMembers.specializationId, specId), eq(schema.specializationMembers.status, "active")));
-      if ((c?.c ?? 0) >= spec.capacity) throw new AppError("اكتملت الطاقة الاستيعابية لهذا المجال");
+      if ((c?.c ?? 0) >= spec.capacity) throw new AppError("اكتملت الطاقة الاستيعابية لهذه المجموعة");
     }
     const status = policy === "open" ? "active" : "pending";
-    await db.insert(schema.specializationMembers).values({ specializationId: specId, userId: user.id, status })
-      .onConflictDoUpdate({ target: [schema.specializationMembers.specializationId, schema.specializationMembers.userId], set: { status, joinedAt: new Date() } });
-    if (spec.supervisorUserId && status === "pending") await notify([spec.supervisorUserId], { title: `طلب انضمام إلى مجال ${spec.name}`, body: user.fullName, link: `/admin/specializations/${spec.id}`, kind: "membership" });
+    const [hasPrimary] = await db.select({ id: schema.specializationMembers.id }).from(schema.specializationMembers).where(and(eq(schema.specializationMembers.userId, user.id), eq(schema.specializationMembers.isPrimary, true)));
+    await db.insert(schema.specializationMembers).values({ specializationId: specId, userId: user.id, status, isPrimary: status === "active" && !hasPrimary })
+      .onConflictDoUpdate({ target: [schema.specializationMembers.specializationId, schema.specializationMembers.userId], set: { status, joinedAt: new Date(), isPrimary: status === "active" && !hasPrimary } });
+    if (spec.supervisorUserId && status === "pending") await notify([spec.supervisorUserId], { title: `طلب انضمام إلى مجموعة ${spec.name}`, body: user.fullName, link: `/admin/specializations/${spec.id}?tab=members`, kind: "membership" });
     return { message: status === "active" ? `انضممت إلى ${spec.name}` : "تم إرسال طلبك للمشرف" };
   }, "/app");
 }
@@ -79,9 +82,9 @@ export async function joinSpecialization(_: ActionState, fd: FormData): Promise<
 export async function leaveSpecialization(_: ActionState, fd: FormData): Promise<ActionState> {
   return run(async () => {
     const { user } = await authed();
-    await db.update(schema.specializationMembers).set({ status: "ended" })
-      .where(and(eq(schema.specializationMembers.userId, user.id), eq(schema.specializationMembers.specializationId, req(fd, "specializationId", "المجال"))));
-    return { message: "تم الانسحاب من المجال" };
+    await db.update(schema.specializationMembers).set({ status: "ended", isPrimary: false })
+      .where(and(eq(schema.specializationMembers.userId, user.id), eq(schema.specializationMembers.specializationId, req(fd, "specializationId", "المجموعة"))));
+    return { message: "تم الانسحاب من المجموعة" };
   }, "/app");
 }
 
@@ -211,7 +214,7 @@ export async function addComment(_: ActionState, fd: FormData): Promise<ActionSt
 function postLink(p: { scopeType: string; scopeId: string | null }) {
   if (p.scopeType === "group") return `/app/groups/${p.scopeId}`;
   if (p.scopeType === "specialization") return `/app/specializations/${p.scopeId}`;
-  if (p.scopeType === "club") return `/app/clubs/${p.scopeId}`;
+  if (p.scopeType === "club") return `/app/communities/${p.scopeId}?tab=feed`;
   return "/app/posts";
 }
 
@@ -258,7 +261,11 @@ export async function saveProject(_: ActionState, fd: FormData): Promise<ActionS
     };
     if (data.groupId) {
       const [gm] = await db.select().from(schema.groupMembers).where(and(eq(schema.groupMembers.groupId, data.groupId), eq(schema.groupMembers.userId, user.id), eq(schema.groupMembers.status, "active")));
-      if (!gm) throw new AppError("لست عضواً في المجموعة المحددة");
+      if (!gm) throw new AppError("لست عضواً في الفريق المحدد");
+    }
+    if (data.specializationId) {
+      const [sm] = await db.select().from(schema.specializationMembers).where(and(eq(schema.specializationMembers.specializationId, data.specializationId), eq(schema.specializationMembers.userId, user.id), eq(schema.specializationMembers.status, "active")));
+      if (!sm) throw new AppError("لست عضواً في مجموعة الاهتمام المحددة");
     }
     if (id) {
       const r = await db.update(schema.projects).set({ ...data, updatedAt: new Date() }).where(and(eq(schema.projects.id, id), eq(schema.projects.ownerId, user.id))).returning();
@@ -301,9 +308,6 @@ export async function updateProfile(_: ActionState, fd: FormData): Promise<Actio
       ...(!user.profile?.birthDate && str(fd, "birthDate") ? { birthDate: str(fd, "birthDate") } : {}),
       ...(!user.profile?.gender && str(fd, "gender") ? { gender: str(fd, "gender") as "male" | "female" } : {}),
     }).where(eq(schema.memberProfiles.userId, user.id));
-    const ints = list(fd, "interests");
-    await db.delete(schema.memberInterests).where(and(eq(schema.memberInterests.userId, user.id), eq(schema.memberInterests.kind, "interest")));
-    if (ints.length) await db.insert(schema.memberInterests).values(ints.map((interestId) => ({ userId: user.id, interestId, kind: "interest" }))).onConflictDoNothing();
     return { message: "تم تحديث ملفك الشخصي" };
   }, "/app");
 }
@@ -324,5 +328,30 @@ export async function readNotifications(_: ActionState, fd: FormData): Promise<A
     const { user } = await authed();
     await markRead(user.id, list(fd, "ids"));
     return { message: "تم التعليم كمقروء" };
+  }, "/app");
+}
+
+// ───── مجالات الاهتمام (منفصلة عن مجموعات الاهتمام: لا تُنشئ عضوية في أي مجموعة) ─────
+export async function saveInterestProfile(_: ActionState, fd: FormData): Promise<ActionState> {
+  return run(async () => {
+    const { user } = await authed();
+    const active = new Set((await db.select({ id: schema.interests.id }).from(schema.interests).where(eq(schema.interests.active, true))).map((x) => x.id));
+    const ids = [...active];
+    const fav = ids.filter((x) => str(fd, `st_${x}`) === "interest");
+    const exp = ids.filter((x) => str(fd, `st_${x}`) === "explore");
+    const existing = await db.select().from(schema.memberInterests).where(eq(schema.memberInterests.userId, user.id));
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.memberInterests).where(eq(schema.memberInterests.userId, user.id));
+      const rows = [
+        ...fav.map((interestId) => {
+          const old = existing.find((e) => e.interestId === interestId && e.kind === "interest");
+          const lv = int(fd, `level_${interestId}`);
+          return { userId: user.id, interestId, kind: "interest", source: old?.source ?? "self", level: lv && lv >= 1 && lv <= 5 ? lv : null };
+        }),
+        ...exp.map((interestId) => ({ userId: user.id, interestId, kind: "explore", source: existing.find((e) => e.interestId === interestId && e.kind === "explore")?.source ?? "self", level: null })),
+      ];
+      if (rows.length) await tx.insert(schema.memberInterests).values(rows);
+    });
+    return { message: "حُفظت مجالات اهتمامك" };
   }, "/app");
 }

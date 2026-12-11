@@ -86,18 +86,22 @@ export async function latestDiagnostic(userId: string) {
 export async function journeyProgress(userId: string) {
   const [profile] = await db.select().from(schema.memberProfiles).where(eq(schema.memberProfiles.userId, userId));
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
-  const [clubs, specs, diag, regs, att] = await Promise.all([
-    db.select({ c: sql<number>`count(*)::int` }).from(schema.memberships).where(and(eq(schema.memberships.userId, userId), eq(schema.memberships.status, "active"))),
+  const [clubs, specs, diag, regs, att, ints] = await Promise.all([
+    db.select({ c: sql<number>`count(*)::int`, groups: sql<boolean>`bool_or(${schema.clubs.interestGroupsEnabled})` }).from(schema.memberships).innerJoin(schema.clubs, eq(schema.clubs.id, schema.memberships.clubId))
+      .where(and(eq(schema.memberships.userId, userId), eq(schema.memberships.status, "active"), eq(schema.clubs.active, true))),
     db.select({ c: sql<number>`count(*)::int` }).from(schema.specializationMembers).where(and(eq(schema.specializationMembers.userId, userId), eq(schema.specializationMembers.status, "active"))),
     latestDiagnostic(userId),
     db.select({ c: sql<number>`count(*)::int` }).from(schema.registrations).where(and(eq(schema.registrations.userId, userId), eq(schema.registrations.status, "confirmed"))),
     db.select({ c: sql<number>`count(*)::int` }).from(schema.attendance).where(and(eq(schema.attendance.userId, userId), inArray(schema.attendance.status, ["present", "late"]))),
+    db.select({ c: sql<number>`count(*)::int` }).from(schema.memberInterests).where(eq(schema.memberInterests.userId, userId)),
   ]);
   const steps = [
     { label: "استكمال الملف الشخصي", done: !!(profile?.city && profile?.birthDate && (profile?.bio || profile?.skills) && u?.avatarUrl), href: "/app/profile" },
     { label: "إكمال الاختبار التشخيصي", done: !!diag, href: "/app/diagnostic" },
-    { label: "الانضمام إلى نادٍ أو مجتمع", done: (clubs[0]?.c ?? 0) > 0, href: "/app/clubs" },
-    { label: "الانضمام إلى مجال تخصصي", done: (specs[0]?.c ?? 0) > 0, href: "/app/specializations" },
+    { label: "تحديد مجالات اهتمامك", done: (ints[0]?.c ?? 0) > 0, href: "/app/interests" },
+    { label: "قبولك في مجتمعك", done: (clubs[0]?.c ?? 0) > 0, href: (clubs[0]?.c ?? 0) > 0 ? "/app/community" : "/app/application" },
+    // مجموعات الاهتمام خطوة لأعضاء المجتمعات التي تتيحها فقط
+    ...(clubs[0]?.groups ? [{ label: "الانضمام إلى مجموعة اهتمام", done: (specs[0]?.c ?? 0) > 0, href: "/app/specializations/explore" }] : []),
     { label: "التسجيل في فعالية", done: (regs[0]?.c ?? 0) > 0, href: "/app/events" },
     { label: "حضور أول فعالية", done: (att[0]?.c ?? 0) > 0, href: "/app/events" },
   ];

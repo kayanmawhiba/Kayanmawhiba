@@ -6,7 +6,7 @@ export function FilterBar({ clubs, specs, sp, extra }: { clubs: { id: string; na
     <form className="card mb-6 flex flex-wrap items-end gap-3 p-4">
       <label className="min-w-40 flex-1"><span className="label text-xs">النادي / المجتمع</span>
         <select name="club" defaultValue={sp.club ?? ""} className="input"><option value="">الكل</option>{clubs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      <label className="min-w-40 flex-1"><span className="label text-xs">المجال التخصصي</span>
+      <label className="min-w-40 flex-1"><span className="label text-xs">مجموعة الاهتمام</span>
         <select name="spec" defaultValue={sp.spec ?? ""} className="input"><option value="">الكل</option>{specs.filter((s) => !sp.club || s.clubId === sp.club).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       <label><span className="label text-xs">الفترة</span>
         <select name="range" defaultValue={sp.range ?? "90"} className="input"><option value="7">آخر 7 أيام</option><option value="30">آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option><option value="365">آخر سنة</option></select></label>

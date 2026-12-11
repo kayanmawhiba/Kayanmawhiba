@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "spec_members_primary_uq" ON "specialization_members" USING btree ("user_id") WHERE "specialization_members"."is_primary";

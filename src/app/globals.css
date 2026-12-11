@@ -23,6 +23,7 @@
   --color-k-teal: #12B8B0;
   --color-k-violet: #7950E8;
   --color-k-orange: #FFAA24;
+  --color-k-steel: #3F7592;
   --color-k-bg: #F4F6FA;
   --radius-k: 1.25rem;
   --color-accent-600: #D98A0B;
@@ -102,3 +103,12 @@ body { font-feature-settings: "ss01"; -webkit-font-smoothing: antialiased; }
 
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-fade-up { animation: fade-up .35s ease-out both; }
+
+/* نمط هندسي للهوية: شبكة مثلثات وخطوط تعكس الاكتشاف والنمو */
+@utility k-geo {
+  background-image:
+    linear-gradient(30deg, rgba(255,255,255,.10) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,.10) 87.5%),
+    linear-gradient(150deg, rgba(255,255,255,.10) 12%, transparent 12.5%, transparent 87%, rgba(255,255,255,.10) 87.5%),
+    linear-gradient(90deg, rgba(255,255,255,.06) 2%, transparent 2.5%);
+  background-size: 44px 76px;
+}

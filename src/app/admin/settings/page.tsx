@@ -5,7 +5,7 @@ import { getSettings, SETTING_DEFAULTS } from "@/server/services/settings";
 import { Badge, Card, Field, PageHeader, Tabs } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/client";
 import { LookupTable } from "@/components/admin/lookup-table";
-import { saveSettings, saveAppStatus, deleteAppStatus, saveFormField, deleteFormField } from "@/app/actions/admin/config";
+import { saveSettings, saveAppStatus, deleteAppStatus, saveFormField, deleteFormField, saveHomeSections } from "@/app/actions/admin/config";
 import { EVENT_STRUCTURE, FIELD_TYPE } from "@/lib/labels";
 
 export const metadata = { title: "إعدادات النظام" };
@@ -23,7 +23,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { tab = "general" } = await searchParams;
   await requirePermission("settings.manage");
   const s = await getSettings();
-  const tabs = [{ key: "general", label: "عام", href: "?tab=general" }, { key: "interests", label: "الاهتمامات", href: "?tab=interests" }, { key: "ages", label: "الفئات العمرية", href: "?tab=ages" },
+  const tabs = [{ key: "general", label: "عام", href: "?tab=general" }, { key: "home", label: "الصفحة الرئيسية للعضو", href: "?tab=home" }, { key: "interests", label: "مجالات الاهتمام", href: "?tab=interests" }, { key: "ages", label: "الفئات العمرية", href: "?tab=ages" },
     { key: "eventTypes", label: "أنواع الفعاليات", href: "?tab=eventTypes" }, { key: "compTypes", label: "أنواع المكونات", href: "?tab=compTypes" }, { key: "statuses", label: "حالات الطلبات", href: "?tab=statuses" }, { key: "form", label: "نموذج الانضمام", href: "?tab=form" }];
   return (
     <div>
@@ -45,7 +45,24 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="sm:col-span-2"><Submit>حفظ الإعدادات</Submit></div>
         </ActionForm>
       )}
-      {tab === "interests" && <Card title="الاهتمامات (أبعاد التشخيص والتوصيات)"><LookupTable entity="interests" rows={await db.select().from(schema.interests).orderBy(asc(schema.interests.sortOrder))} cols={[{ key: "name", label: "الاسم" }, { key: "category", label: "التصنيف" }, { key: "icon", label: "أيقونة", dir: "ltr", width: "120px" }, { key: "sortOrder", label: "ترتيب", type: "number", width: "90px" }, { key: "active", label: "نشط", type: "bool", width: "60px" }]} /></Card>}
+      {tab === "home" && (async () => {
+        const { homeSections } = await import("@/server/services/structure");
+        const { HOME_SECTIONS } = await import("@/lib/home-sections");
+        const cur = await homeSections();
+        return (
+          <Card title="أقسام الصفحة الرئيسية للعضو">
+            <p className="mb-4 text-sm text-muted">حدد ترتيب الأقسام وما يظهر منها. منطقة الترحيب ثابتة في الأعلى، وبعض الأقسام تظهر تلقائياً فقط لمن تنطبق عليه (مثل مجموعات الاهتمام لأعضاء المجتمعات التي تتيحها).</p>
+            <ActionForm action={saveHomeSections} className="space-y-2">
+              {cur.map((c, i) => { const meta = HOME_SECTIONS.find((h) => h.key === c.key)!; return (
+                <div key={c.key} className="flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+                  <input type="number" name={`order_${c.key}`} defaultValue={i + 1} min={1} className="input !w-20" aria-label={`ترتيب ${meta.label}`} />
+                  <label className="flex flex-1 items-center gap-2 text-sm"><input type="checkbox" name={`on_${c.key}`} defaultChecked={c.enabled} className="size-4 accent-brand-600" /><span><b>{meta.label}</b><span className="block text-xs text-muted">{meta.hint}</span></span></label>
+                </div>); })}
+              <Submit>حفظ الترتيب</Submit>
+            </ActionForm>
+          </Card>);
+      })()}
+      {tab === "interests" && <Card title="مجالات الاهتمام (أبعاد التشخيص والتوصيات)"><LookupTable entity="interests" rows={await db.select().from(schema.interests).orderBy(asc(schema.interests.sortOrder))} cols={[{ key: "name", label: "الاسم" }, { key: "category", label: "التصنيف" }, { key: "icon", label: "أيقونة", dir: "ltr", width: "120px" }, { key: "sortOrder", label: "ترتيب", type: "number", width: "90px" }, { key: "active", label: "نشط", type: "bool", width: "60px" }]} /></Card>}
       {tab === "ages" && <Card title="الفئات العمرية"><LookupTable entity="ageGroups" rows={await db.select().from(schema.ageGroups).orderBy(asc(schema.ageGroups.sortOrder))} cols={[{ key: "name", label: "الاسم" }, { key: "minAge", label: "من عمر", type: "number" }, { key: "maxAge", label: "إلى عمر", type: "number" }, { key: "sortOrder", label: "ترتيب", type: "number" }, { key: "active", label: "نشط", type: "bool" }]} /></Card>}
       {tab === "eventTypes" && <Card title="أنواع الفعاليات"><LookupTable entity="eventTypes" rows={await db.select().from(schema.eventTypes).orderBy(asc(schema.eventTypes.sortOrder))} cols={[{ key: "name", label: "الاسم" }, { key: "icon", label: "أيقونة", dir: "ltr" }, { key: "color", label: "اللون", type: "color" }, { key: "defaultStructure", label: "الطبيعة الافتراضية", type: "select", options: Object.entries(EVENT_STRUCTURE) }, { key: "sortOrder", label: "ترتيب", type: "number" }, { key: "active", label: "نشط", type: "bool" }]} /></Card>}
       {tab === "compTypes" && <Card title="أنواع مكونات الفعاليات"><LookupTable entity="componentTypes" rows={await db.select().from(schema.componentTypes).orderBy(asc(schema.componentTypes.sortOrder))} cols={[{ key: "name", label: "الاسم" }, { key: "icon", label: "أيقونة", dir: "ltr" }, { key: "sortOrder", label: "ترتيب", type: "number" }, { key: "active", label: "نشط", type: "bool" }]} /></Card>}

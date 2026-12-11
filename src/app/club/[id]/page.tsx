@@ -104,7 +104,7 @@ export default async function ClubHome({ params }: { params: Promise<{ id: strin
         </Card>
 
         {/* صحة المجالات */}
-        <Card title="المجالات التخصصية" className="lg:col-span-2" actions={<Link href={`${base}/structure`} className="text-sm text-brand-600">إدارة</Link>}>
+        <Card title="مجموعات الاهتمام" className="lg:col-span-2" actions={<Link href={`${base}/structure`} className="text-sm text-brand-600">إدارة</Link>}>
           {d.specs.length === 0 ? <Empty title="لا مجالات بعد" icon="Shapes" /> : (
             <ul className="space-y-3">
               {d.specs.map((s) => {

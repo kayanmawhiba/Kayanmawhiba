@@ -30,14 +30,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         <Stat label="الأعضاء النشطون" value={k.activeMembers} icon="Activity" tone="green" hint={k.engagementRate != null ? `معدل التفاعل ${k.engagementRate}%` : undefined} />
         <Stat label="الطلبات الجديدة" value={k.newApps} icon="ClipboardList" tone="blue" hint={`${k.pendingApps} بانتظار القرار`} />
         <Stat label="الطلبات المقبولة" value={k.acceptedApps} icon="BadgeCheck" tone="teal" />
-        <Stat label="الأندية والمجتمعات" value={k.clubsCount} icon="Building" tone="violet" />
-        <Stat label="المجالات التخصصية" value={k.specsCount} icon="Shapes" tone="amber" />
+        <Stat label="المجتمعات" value={k.clubsCount} icon="Building" tone="violet" />
+        <Stat label="مجموعات الاهتمام" value={k.specsCount} icon="Shapes" tone="amber" />
         <Stat label="الفعاليات" value={k.eventsCount} icon="CalendarDays" tone="blue" hint={`${k.regs} تسجيل مؤكد`} />
         <Stat label="نسبة الحضور" value={k.attendanceRate != null ? `${k.attendanceRate}%` : "—"} icon="CalendarCheck" tone="green" hint={`${k.posts} مشاركة مجتمعية`} />
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="طلبات العضوية أسبوعياً"><TrendChart data={d.appsTrend} label="طلبات" /></Card>
-        <Card title="الأعضاء النشطون في الأندية والمجتمعات"><BarsChart data={d.byClub} label="أعضاء" horizontal color="#1D4ED8" /></Card>
+        <Card title="الأعضاء النشطون في المجتمعات"><BarsChart data={d.byClub} label="أعضاء" horizontal color="#1D4ED8" /></Card>
         <Card title="الفعاليات حسب النوع"><BarsChart data={d.byType} label="فعاليات" horizontal color="#0E9FB0" /></Card>
         <Card title="نسبة الحضور في آخر الفعاليات (%)"><BarsChart data={d.eventAttendance} label="نسبة الحضور %" horizontal color="#059669" /></Card>
       </div>

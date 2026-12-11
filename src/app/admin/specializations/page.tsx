@@ -5,7 +5,7 @@ import { requirePermission } from "@/server/rbac";
 import { db, schema } from "@/server/db";
 import { Badge, DynIcon, Empty, PageHeader } from "@/components/ui";
 
-export const metadata = { title: "المجالات التخصصية" };
+export const metadata = { title: "مجموعات الاهتمام" };
 export default async function SpecsAdmin({ searchParams }: { searchParams: Promise<{ club?: string }> }) {
   const { club } = await searchParams;
   const { access } = await requirePermission("specializations.manage");
@@ -21,9 +21,9 @@ export default async function SpecsAdmin({ searchParams }: { searchParams: Promi
   const canCreate = scope.all || scope.clubIds.size > 0;
   return (
     <div>
-      <PageHeader title="المجالات التخصصية" subtitle="مجالات قابلة للإضافة والتعديل والإيقاف داخل كل نادٍ" actions={canCreate && <Link href="/admin/specializations/new" className="btn-primary"><Plus className="size-4" />مجال جديد</Link>} />
-      <div className="mb-4 flex flex-wrap gap-2"><Link href="?" className={`chip px-3 py-1 ${!club ? "bg-navy-900 text-white" : "bg-surface border border-line"}`}>كل الأندية</Link>{clubs.map(([id, n]) => <Link key={id} href={`?club=${id}`} className={`chip px-3 py-1 ${club === id ? "bg-navy-900 text-white" : "bg-surface border border-line"}`}>{n}</Link>)}</div>
-      {visible.length === 0 ? <Empty title="لا توجد مجالات" icon="Shapes" /> : (
+      <PageHeader title="مجموعات الاهتمام" subtitle="مجموعات اهتمام قابلة للإضافة والتعديل والإيقاف داخل كل مجتمع" actions={canCreate && <Link href="/admin/specializations/new" className="btn-primary"><Plus className="size-4" />مجموعة اهتمام جديدة</Link>} />
+      <div className="mb-4 flex flex-wrap gap-2"><Link href="?" className={`chip px-3 py-1 ${!club ? "bg-navy-900 text-white" : "bg-surface border border-line"}`}>كل المجتمعات</Link>{clubs.map(([id, n]) => <Link key={id} href={`?club=${id}`} className={`chip px-3 py-1 ${club === id ? "bg-navy-900 text-white" : "bg-surface border border-line"}`}>{n}</Link>)}</div>
+      {visible.length === 0 ? <Empty title="لا توجد مجموعات اهتمام" icon="Shapes" /> : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{visible.map(({ s, club: cn, sup, members, pending, groups }) => (
           <Link key={s.id} href={`/admin/specializations/${s.id}`} className="card card-hover p-5">
             <div className="flex items-center gap-3"><span className="grid size-12 place-items-center rounded-2xl text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-6" /></span>

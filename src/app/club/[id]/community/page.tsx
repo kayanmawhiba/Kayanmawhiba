@@ -103,7 +103,7 @@ export default async function ClubCommunity({ params }: { params: Promise<{ id: 
                   <label className="block"><span className="label">الموجّه إلى</span>
                     <select name="scope" className="input" defaultValue={`club:${id}`}>
                       <option value={`club:${id}`}>كل أعضاء {club.name}</option>
-                      {specs.length > 0 && <optgroup label="مجال تخصصي">{specs.map((s) => <option key={s.id} value={`specialization:${s.id}`}>{s.name}</option>)}</optgroup>}
+                      {specs.length > 0 && <optgroup label="مجموعة اهتمام">{specs.map((s) => <option key={s.id} value={`specialization:${s.id}`}>{s.name}</option>)}</optgroup>}
                       {groups.length > 0 && <optgroup label="مجموعة">{groups.map((g) => <option key={g.id} value={`group:${g.id}`}>{g.name}</option>)}</optgroup>}
                     </select>
                   </label>

@@ -28,7 +28,7 @@ export default async function ClubAdmin({ params, searchParams }: { params: Prom
   const cnt = (s: string) => counts.find((c) => c.s === s)?.c ?? 0;
   return (
     <div>
-      <PageHeader back={{ href: "/admin/clubs", label: "الأندية" }} title={club.name} subtitle={club.description?.slice(0, 140)} actions={<div className="flex gap-2"><Link href={`/club/${id}`} className="btn-primary">مساحة مدير النادي</Link><Link href={`/app/clubs/${id}`} className="btn-outline">صفحة النادي</Link></div>} />
+      <PageHeader back={{ href: "/admin/clubs", label: "الأندية" }} title={club.name} subtitle={club.description?.slice(0, 140)} actions={<div className="flex gap-2"><Link href={`/club/${id}`} className="btn-primary">مساحة مدير النادي</Link><Link href={`/app/communities/${id}`} className="btn-outline">صفحة المجتمع</Link></div>} />
       <Tabs active={tab} tabs={[{ key: "members", label: "الأعضاء", href: "?tab=members", count: counts.reduce((s, c) => s + c.c, 0) }, { key: "specs", label: "المجالات", href: "?tab=specs", count: specs.length }, { key: "staff", label: "الفريق الإداري", href: "?tab=staff", count: staff.length }, ...(canEdit ? [{ key: "settings", label: "الإعدادات", href: "?tab=settings" }] : [])]} />
       {tab === "members" && (
         <div className="grid gap-6 lg:grid-cols-4">
@@ -53,8 +53,8 @@ export default async function ClubAdmin({ params, searchParams }: { params: Prom
         </div>
       )}
       {tab === "specs" && (
-        <div><div className="mb-4 flex justify-end">{access.can("specializations.manage", { clubId: id }) && <Link href={`/admin/specializations/new?club=${id}`} className="btn-primary">مجال جديد</Link>}</div>
-          {specs.length === 0 ? <Empty title="لا توجد مجالات" icon="Shapes" /> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{specs.map((s) => <Link key={s.id} href={`/admin/specializations/${s.id}`} className="card card-hover flex items-center gap-3 p-4"><span className="grid size-11 place-items-center rounded-xl text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-5" /></span><span className="flex-1 font-semibold">{s.name}</span>{!s.active && <Badge tone="red">موقوف</Badge>}</Link>)}</div>}</div>
+        <div><div className="mb-4 flex justify-end">{access.can("specializations.manage", { clubId: id }) && <Link href={`/admin/specializations/new?club=${id}`} className="btn-primary">مجموعة اهتمام جديدة</Link>}</div>
+          {specs.length === 0 ? <Empty title="لا توجد مجموعات اهتمام" icon="Shapes" /> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{specs.map((s) => <Link key={s.id} href={`/admin/specializations/${s.id}`} className="card card-hover flex items-center gap-3 p-4"><span className="grid size-11 place-items-center rounded-xl text-white" style={{ background: s.color }}><DynIcon name={s.icon} className="size-5" /></span><span className="flex-1 font-semibold">{s.name}</span>{!s.active && <Badge tone="red">موقوف</Badge>}</Link>)}</div>}</div>
       )}
       {tab === "staff" && <Card>{staff.length === 0 ? <p className="text-sm text-muted">لم يُسند أي دور على هذا النادي بعد. يمكنك إسناد الأدوار من صفحة العضو ← الأدوار.</p> : <ul className="divide-y divide-line">{staff.map((s, i) => <li key={i} className="flex justify-between py-2 text-sm"><Link href={`/admin/members/${s.uid}?tab=roles`} className="text-brand-600">{s.name}</Link><Badge tone="blue">{s.role}</Badge></li>)}</ul>}</Card>}
       {tab === "settings" && editData && (

@@ -6,8 +6,8 @@ import { EVENT_STRUCTURE, REG_LEVEL, REG_MODE } from "@/lib/labels";
 import { toLocalInput } from "@/lib/utils";
 
 type Opt = { id: string; name: string };
-export function EventForm({ ev, types, clubs, specs, groups, canAll }: { ev?: EventFull; types: (Opt & { defaultStructure: string })[]; clubs: Opt[]; specs: Opt[]; groups: Opt[]; canAll: boolean }) {
-  const has = (t: string, id: string) => !!ev?.targets.some((x) => x.targetType === t && x.targetId === id);
+export function EventForm({ ev, types, clubs, specs, groups, canAll, preset }: { ev?: EventFull; types: (Opt & { defaultStructure: string })[]; clubs: Opt[]; specs: Opt[]; groups: Opt[]; canAll: boolean; preset?: { type: string; id: string } }) {
+  const has = (t: string, id: string) => ev ? ev.targets.some((x) => x.targetType === t && x.targetId === id) : preset?.type === t && preset.id === id;
   const chip = "cursor-pointer rounded-full border border-line px-3 py-1.5 text-sm has-[:checked]:text-white";
   return (
     <ActionForm action={saveEventAction} className="space-y-6">
@@ -29,8 +29,8 @@ export function EventForm({ ev, types, clubs, specs, groups, canAll }: { ev?: Ev
       <section className="card p-5"><h2 className="mb-1 font-semibold">نطاق الاستهداف</h2><p className="mb-4 text-xs text-muted">الفعالية مستقلة عن هيكل النادي: يمكن توجيهها لعدة أندية ومجالات ومجموعات معاً.</p>
         {canAll && <label className="mb-4 flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="target_all" defaultChecked={ev?.targets.some((t) => t.targetType === "all")} className="size-4 accent-brand-600" />جميع الأعضاء المؤهلين في المنصة</label>}
         <div className="space-y-4">
-          {clubs.length > 0 && <div><span className="label text-xs">الأندية والمجتمعات</span><div className="flex flex-wrap gap-2">{clubs.map((c) => <label key={c.id} className={`${chip} has-[:checked]:bg-violet-600`}><input type="checkbox" name="target_club" value={c.id} defaultChecked={has("club", c.id)} className="sr-only" />{c.name}</label>)}</div></div>}
-          {specs.length > 0 && <div><span className="label text-xs">المجالات التخصصية</span><div className="flex flex-wrap gap-2">{specs.map((c) => <label key={c.id} className={`${chip} has-[:checked]:bg-teal-brand`}><input type="checkbox" name="target_specialization" value={c.id} defaultChecked={has("specialization", c.id)} className="sr-only" />{c.name}</label>)}</div></div>}
+          {clubs.length > 0 && <div><span className="label text-xs">المجتمعات</span><div className="flex flex-wrap gap-2">{clubs.map((c) => <label key={c.id} className={`${chip} has-[:checked]:bg-violet-600`}><input type="checkbox" name="target_club" value={c.id} defaultChecked={has("club", c.id)} className="sr-only" />{c.name}</label>)}</div></div>}
+          {specs.length > 0 && <div><span className="label text-xs">مجموعات الاهتمام</span><div className="flex flex-wrap gap-2">{specs.map((c) => <label key={c.id} className={`${chip} has-[:checked]:bg-teal-brand`}><input type="checkbox" name="target_specialization" value={c.id} defaultChecked={has("specialization", c.id)} className="sr-only" />{c.name}</label>)}</div></div>}
           {groups.length > 0 && <div><span className="label text-xs">المجموعات</span><div className="flex flex-wrap gap-2">{groups.map((c) => <label key={c.id} className={`${chip} has-[:checked]:bg-brand-600`}><input type="checkbox" name="target_group" value={c.id} defaultChecked={has("group", c.id)} className="sr-only" />{c.name}</label>)}</div></div>}
         </div>
       </section>
